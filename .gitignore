@@ -1,0 +1,16 @@
+# Secrets et données locales : ne jamais publier
+*.pem
+*.key
+*.crt
+*.p12
+*.mobileconfig
+.env*
+server/
+data.json
+config.local.json
+portal_token*
+
+# Construction
+node_modules/
+dist/
+target/
