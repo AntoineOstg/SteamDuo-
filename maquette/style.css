@@ -11,11 +11,12 @@
   --safran-bord: #b87d14;
   --police: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
   --pli: 50vh;
+  --debord: 0px; /* hauteur d'écran sous la page, si iOS la raccourcit */
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 html, body {
-  position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none;
+  position: fixed; inset: 0 0 calc(-1 * var(--debord)); overflow: hidden; overscroll-behavior: none;
   background: var(--chassis); color: var(--clair);
   font-family: var(--police);
   -webkit-user-select: none; user-select: none;
@@ -35,8 +36,8 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
 #bas {
   position: absolute; top: var(--pli); left: 0; right: 0; bottom: 0;
   padding: 8px calc(6px + env(safe-area-inset-right))
-    max(8px, env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left));
-  display: grid; grid-template-rows: minmax(0, 66fr) minmax(0, 34fr); gap: 8px;
+    6px calc(6px + env(safe-area-inset-left));
+  display: grid; grid-template-rows: minmax(0, 67fr) minmax(0, 33fr); gap: 8px;
 }
 /* Zone de prise large autour d'un trait fin */
 #repere {
@@ -55,7 +56,11 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
 #ecran { flex: 1; min-height: 0; position: relative; overflow: hidden; }
 /* Lu par VoiceOver ; à l'œil, les touches allumées suffisent */
 #etat { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-#cote-droit { display: grid; grid-template-rows: 1fr 36px; gap: 6px; min-height: 0; }
+/* Le trackpad descend jusqu'au bord ; Réglages reste au-dessus de la barre d'iOS */
+#cote-droit {
+  display: grid; grid-template-rows: 1fr 34px; gap: 4px; min-height: 0;
+  padding-bottom: max(0px, var(--debord) + env(safe-area-inset-bottom) - 6px);
+}
 #ouvrir-reglages { background: none; font-size: 13px; font-weight: 600; padding: 0; }
 
 /* Clavier : une unité = 1/15 de la largeur */

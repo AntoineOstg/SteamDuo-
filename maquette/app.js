@@ -40,7 +40,15 @@ function calculerPli() {
   return { pli: h / 2, source: 'milieu de la page' };
 }
 
+/** Hauteur d'écran que la page ne couvre pas en bas, dans l'app installée. */
+function calculerDebord() {
+  const cotes = [screen.width, screen.height].sort((a, b) => a - b);
+  const manque = (innerHeight >= innerWidth ? cotes[1] : cotes[0]) - innerHeight;
+  return installee && manque > 0 && manque < 120 ? manque : 0;
+}
+
 function disposer() {
+  document.documentElement.style.setProperty('--debord', `${calculerDebord()}px`);
   const { pli } = calculerPli();
   const p = Math.min(innerHeight * .75, Math.max(innerHeight * .25, pli + decalage));
   document.documentElement.style.setProperty('--pli', `${p}px`);
@@ -56,12 +64,13 @@ function mesurer() {
   const s = segments();
   const t = $('clavier').getBoundingClientRect().width / 15;
   const valeurs = {
-    'Version': '2',
+    'Version': '3',
     'Page': `${innerWidth} × ${innerHeight}`,
     'Écran': `${screen.width} × ${screen.height}, densité ${devicePixelRatio}`,
     'Marges iOS': marges().join(' / '),
     'Pli': `${p} (${source}, réglage ${decalage > 0 ? '+' : ''}${decalage})`,
-    'Moitiés': `${p} et ${innerHeight - p}`,
+    'Moitiés': `${p} et ${innerHeight + calculerDebord() - p}`,
+    'Débord en bas': String(calculerDebord()),
     'Touche': `${t.toFixed(1)} de large`,
     'Image de la Deck': `${Math.round(bureau.echelle * 100)} % de sa taille`,
     'Doigts en même temps': String(maxDoigts),

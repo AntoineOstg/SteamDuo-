@@ -43,6 +43,7 @@ rouvre-la. Réglages affiche le numéro de version.
 - [ ] `é è ç à ù`, puis `^` suivi de `e` pour `ê`.
 - [ ] Un doigt déplace, deux font défiler, une tape à deux doigts ouvre le menu.
 - [ ] Glisser un fichier : bouton gauche maintenu, ou tape puis glisse aussitôt.
+- [ ] Le trackpad va jusqu'en bas ; y faire défiler ne ramène pas à l'accueil.
 - [ ] Le texte du faux bureau reste lisible.
 - [ ] Aucun geste d'iOS ne se déclenche par erreur (zoom, loupe, sélection).
 
