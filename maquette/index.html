@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SteamDuo">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#17343D">
+<title>SteamDuo, maquette</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="coque">
+  <section id="haut" aria-label="Écran de la Deck">
+    <div id="ecran"></div>
+    <div id="barre">
+      <span id="etat" role="status">Maquette, non reliée à la Deck</span>
+      <button id="ouvrir-reglages" type="button">Réglages</button>
+    </div>
+  </section>
+  <section id="bas" aria-label="Clavier et trackpad">
+    <div id="clavier"></div>
+    <div id="souris">
+      <button id="clic-gauche" class="clic" type="button">Clic gauche</button>
+      <div id="trackpad" role="application" aria-label="Trackpad"></div>
+      <button id="clic-droit" class="clic" type="button">Clic droit</button>
+    </div>
+  </section>
+  <div id="repere" hidden></div>
+</main>
+
+<aside id="reglages" hidden aria-label="Réglages">
+  <div class="regle-charniere">
+    <h2>Pli de l'écran</h2>
+    <p>Aligne le trait safran sur la charnière.</p>
+    <div class="boutons">
+      <button type="button" data-pas="-1">Monter</button>
+      <button type="button" data-pas="1">Descendre</button>
+      <button type="button" data-pas="0">Automatique</button>
+    </div>
+  </div>
+  <dl id="mesures"></dl>
+  <button id="fermer-reglages" type="button">Fermer</button>
+</aside>
+
+<div id="tourner" hidden>
+  <div>
+    <h1>Tourne le Duo d'un quart de tour</h1>
+    <p>La charnière doit être à l'horizontale, comme sur un ordinateur portable. Si rien ne bouge, désactive le verrouillage de rotation.</p>
+    <button type="button" id="ignorer-rotation">Continuer dans ce sens</button>
+  </div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

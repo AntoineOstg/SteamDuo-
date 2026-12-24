@@ -91,10 +91,15 @@ Linux, il faut donc envoyer la position (`Slash`). Test réel à l'étape 3.
 La version Flatpak de Sunshine ne prend pas en charge la capture KMS et
 déconseille `kwin`. Il reste le **portail** : KDE demande quel écran partager.
 
-Si `output_name` ne correspond à aucun écran partagé, Sunshine prend **le
-premier sans arrêter le flux**. C'est une explication possible de l'échec
-actuel, à confirmer dans le journal. Piste sans sudo : réinitialiser la capture
-du portail, puis ne cocher que l'écran voulu.
+Le diagnostic du 24 décembre 2026 (SteamOS 3.9.5, Sunshine 2026.914.233613)
+précise la cause : au premier accord, KDE a remis à Sunshine un **jeton**, relu à
+chaque démarrage. Dans le dernier journal, ce jeton ne donne accès qu'à `eDP-1`,
+l'écran intégré. Changer `output_name` ne suffit donc pas : il faut effacer le
+jeton (Sunshine > Troubleshooting > Reset XDG Portal Capture), puis choisir
+l'écran dans la fenêtre de KDE.
+
+**Choix retenu : `eDP-1`**, 1280 × 800. C'est l'écran déjà mémorisé, il n'y a donc
+rien à réinitialiser. À vérifier à l'étape 4, car ce journal date du 5 décembre.
 
 ### Trackpad et plusieurs écrans
 
@@ -116,9 +121,10 @@ Viewport Segments et Device Posture ne serviront que si Safari les expose.
 
 ## Modifications du système
 
-Rien n'est prévu hors du dossier personnel. Exception possible : Sunshine a
-besoin d'accéder à `/dev/uinput`. Si cet accès manque, son script demande les
-droits administrateur ; ce point sera expliqué et soumis à accord.
+Rien n'est prévu hors du dossier personnel. Le diagnostic montre que
+l'utilisateur `deck` a déjà accès à `/dev/uinput`, nécessaire au clavier et à la
+souris virtuels, et que KDE est déjà réglé en français. Aucun `sudo` n'est donc
+prévu à ce stade.
 
 ## Désinstallation prévue
 
