@@ -1,6 +1,6 @@
 // Faux bureau de 1280×800, taille réelle de l'écran eDP-1 de la Deck.
 // Il sera remplacé par le flux vidéo à l'étape 4.
-import { caractere } from './disposition.js';
+import { caractere } from './disposition.js?v=4';
 
 const L = 1280, H = 800;
 const CIRCONFLEXE = { a: 'â', e: 'ê', i: 'î', o: 'ô', u: 'û' };

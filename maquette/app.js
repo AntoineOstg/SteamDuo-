@@ -1,12 +1,12 @@
-import { Clavier } from './clavier.js';
-import { Trackpad } from './trackpad.js';
-import { Bureau } from './bureau.js';
+import { Clavier } from './clavier.js?v=4';
+import { Trackpad } from './trackpad.js?v=4';
+import { Bureau } from './bureau.js?v=4';
 
 const $ = (id) => document.getElementById(id);
-const CLE = 'steamduo-decalage-pli';
+const VERSION = '4';
+const ANCIENNE_CLE = 'steamduo-decalage-pli';
 const installee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-let decalage = 0, ignorerRotation = false, maxDoigts = 0;
-try { decalage = Number(localStorage.getItem(CLE)) || 0; } catch { /* stockage refusé */ }
+let pliChoisi = null, ignorerRotation = false, maxDoigts = 0;
 
 // ── Position du pli ─────────────────────────────────────────────
 function marges() {
@@ -23,35 +23,55 @@ const segments = () => {
   return s?.length ? [...s] : null;
 };
 
-function calculerPli() {
-  const l = innerWidth, h = innerHeight;
-  const s = segments();
-  if (s?.length === 2 && s[1].top >= s[0].bottom - 1)
-    return { pli: (s[0].bottom + s[1].top) / 2, source: 'Viewport Segments' };
-  // iOS ne tourne pas toujours screen.width/height : on prend le bon côté.
+// Sur le Duo ouvert, iOS 27.3 renvoie dans screen.* la taille de l'écran extérieur
+// et une page trop courte (669 × 869). Dimensions réelles, relevées sur l'appareil :
+const ECRANS = { 669: 951, 951: 669 };
+
+/** Hauteur réellement affichable, en points. */
+function hauteurReelle() {
+  if (!installee) return innerHeight;
   const cotes = [screen.width, screen.height].sort((a, b) => a - b);
-  const hEcran = h >= l ? cotes[1] : cotes[0];
-  const manque = hEcran - h;
-  if (installee && manque >= 0 && manque < 120) {
-    // En « black-translucent », la page commence tout en haut de l'écran :
-    // s'il manque de la hauteur, c'est en bas. Le pli reste au vrai milieu.
-    return { pli: hEcran / 2, source: 'milieu de l’écran' };
-  }
-  return { pli: h / 2, source: 'milieu de la page' };
+  const h = ECRANS[innerWidth] ?? (innerHeight >= innerWidth ? cotes[1] : cotes[0]);
+  const manque = h - innerHeight;
+  return manque > 0 && manque < 120 ? h : innerHeight;
 }
 
-/** Hauteur d'écran que la page ne couvre pas en bas, dans l'app installée. */
-function calculerDebord() {
-  const cotes = [screen.width, screen.height].sort((a, b) => a - b);
-  const manque = (innerHeight >= innerWidth ? cotes[1] : cotes[0]) - innerHeight;
-  return installee && manque > 0 && manque < 120 ? manque : 0;
+function pliAutomatique() {
+  const s = segments();
+  if (s?.length === 2 && s[1].top >= s[0].bottom - 1) return (s[0].bottom + s[1].top) / 2;
+  return hauteurReelle() / 2;
 }
+
+// Position choisie à la main, retenue pour chaque largeur (ouvert, plié, tourné).
+const cle = () => `steamduo-pli-${innerWidth}`;
+function lirePli() {
+  try {
+    // Versions 1 à 3 : un décalage par rapport au milieu de la page.
+    const ancien = Number(localStorage.getItem(ANCIENNE_CLE));
+    if (ancien && innerWidth > 600 && innerHeight > innerWidth) {
+      localStorage.setItem(cle(), String(innerHeight / 2 + ancien));
+      localStorage.removeItem(ANCIENNE_CLE);
+    }
+    return Number(localStorage.getItem(cle())) || null;
+  } catch { return pliChoisi; }
+}
+function choisirPli(valeur) {
+  pliChoisi = valeur;
+  try {
+    if (valeur == null) localStorage.removeItem(cle());
+    else localStorage.setItem(cle(), String(valeur));
+  } catch { /* stockage refusé */ }
+  disposer();
+}
+const pliActuel = () => {
+  const h = hauteurReelle();
+  return Math.min(h * .75, Math.max(h * .25, lirePli() ?? pliAutomatique()));
+};
 
 function disposer() {
-  document.documentElement.style.setProperty('--debord', `${calculerDebord()}px`);
-  const { pli } = calculerPli();
-  const p = Math.min(innerHeight * .75, Math.max(innerHeight * .25, pli + decalage));
-  document.documentElement.style.setProperty('--pli', `${p}px`);
+  const style = document.documentElement.style;
+  style.setProperty('--hauteur', `${hauteurReelle()}px`);
+  style.setProperty('--pli', `${pliActuel()}px`);
   const deTravers = innerWidth > innerHeight && matchMedia('(pointer: coarse)').matches;
   $('tourner').hidden = !deTravers || ignorerRotation;
   bureau.ajuster();
@@ -59,18 +79,17 @@ function disposer() {
 }
 
 function mesurer() {
-  const { pli, source } = calculerPli();
-  const p = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pli'));
+  const p = pliActuel(), h = hauteurReelle();
   const s = segments();
   const t = $('clavier').getBoundingClientRect().width / 15;
   const valeurs = {
-    'Version': '3',
+    'Version': VERSION,
     'Page': `${innerWidth} × ${innerHeight}`,
     'Écran': `${screen.width} × ${screen.height}, densité ${devicePixelRatio}`,
     'Marges iOS': marges().join(' / '),
-    'Pli': `${p} (${source}, réglage ${decalage > 0 ? '+' : ''}${decalage})`,
-    'Moitiés': `${p} et ${innerHeight + calculerDebord() - p}`,
-    'Débord en bas': String(calculerDebord()),
+    'Hauteur réelle': String(h),
+    'Pli': `${p} (${lirePli() == null ? 'automatique' : 'réglé à la main'})`,
+    'Moitiés': `${p} et ${h - p}`,
     'Touche': `${t.toFixed(1)} de large`,
     'Image de la Deck': `${Math.round(bureau.echelle * 100)} % de sa taille`,
     'Doigts en même temps': String(maxDoigts),
@@ -158,9 +177,7 @@ $('fermer-reglages').addEventListener('click', () => reglages(false));
 $('ignorer-rotation').addEventListener('click', () => { ignorerRotation = true; disposer(); });
 for (const b of document.querySelectorAll('[data-pas]')) b.addEventListener('click', () => {
   const pas = Number(b.dataset.pas);
-  decalage = pas ? decalage + pas : 0;
-  try { localStorage.setItem(CLE, String(decalage)); } catch { /* stockage refusé */ }
-  disposer();
+  choisirPli(pas ? pliActuel() + pas : null);
 });
 
 // Le trait suit le doigt ; la position est gardée sur l'appareil.
@@ -168,17 +185,14 @@ let prise = null;
 $('repere').addEventListener('pointerdown', (e) => {
   e.preventDefault();
   try { $('repere').setPointerCapture(e.pointerId); } catch { /* déjà levé */ }
-  prise = { id: e.pointerId, y: e.clientY, depart: decalage };
+  prise = { id: e.pointerId, y: e.clientY, depart: pliActuel() };
 });
 $('repere').addEventListener('pointermove', (e) => {
   if (prise?.id !== e.pointerId) return;
-  decalage = Math.round(prise.depart + e.clientY - prise.y);
-  disposer();
+  choisirPli(Math.round((prise.depart + e.clientY - prise.y) * 2) / 2);
 });
 for (const t of ['pointerup', 'pointercancel']) $('repere').addEventListener(t, (e) => {
-  if (prise?.id !== e.pointerId) return;
-  prise = null;
-  try { localStorage.setItem(CLE, String(decalage)); } catch { /* stockage refusé */ }
+  if (prise?.id === e.pointerId) prise = null;
 });
 
 addEventListener('resize', disposer);

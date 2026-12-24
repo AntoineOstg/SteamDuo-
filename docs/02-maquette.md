@@ -57,3 +57,18 @@ l'icône SteamDuo.
 `outils/tester-maquette.cjs` vérifie la frappe AZERTY, les modificateurs, les
 gestes et la coupure dans Chromium, en 669 × 951. Il ne prouve rien sur Safari,
 la charnière ou le confort de frappe.
+
+## Mesures relevées sur le Duo
+
+iOS avec Safari 27.3, app ouverte depuis l'écran d'accueil, charnière horizontale :
+
+| Mesure | Valeur | Remarque |
+|---|---|---|
+| Page annoncée | 669 × 869 | Trop courte de 82 points |
+| Écran réel | 669 × 951 | 869 + la marge haute de 82 |
+| `screen` | 461 × 678 | Écran extérieur, inutilisable ici |
+| Marges haut et bas | 82 et 34 | |
+| Pli réglé à la main | 470,5 | Milieu théorique : 475,5 |
+| Viewport Segments, Device Posture | Non disponibles | La coupure n'en dépend pas |
+
+`outils/tester-duo.cjs` reproduit ces valeurs.
