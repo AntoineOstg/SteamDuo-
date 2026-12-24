@@ -21,9 +21,9 @@ repond() { curl -s -m 2 --noproxy '*' http://127.0.0.1:47989/serverinfo 2>/dev/n
 
 arreter() {
   SERVICE=''
-  if systemctl --user is-active --quiet "app-$APP.service" 2>/dev/null; then
-    SERVICE=1; systemctl --user stop "app-$APP.service"
-  fi
+  local u; for u in "app-$APP.service" steamduo-sunshine.service; do
+    if systemctl --user is-active --quiet "$u" 2>/dev/null; then SERVICE=$u; systemctl --user stop "$u"; fi
+  done
   flatpak kill "$APP" 2>/dev/null || true
   local i; for ((i = 0; i < 15; i++)); do repond || return 0; sleep 1; done
   erreur "Sunshine ne s'arrête pas : quitte-le depuis son icône, puis relance cette commande."
@@ -31,7 +31,7 @@ arreter() {
 
 # lancer <options de flatpak run>
 lancer() {
-  if [[ -n $SERVICE ]]; then systemctl --user start "app-$APP.service"
+  if [[ -n $SERVICE ]]; then systemctl --user start "$SERVICE"
   else setsid flatpak run "$@" "$APP" >/dev/null 2>&1 < /dev/null & fi
   dire 'Sunshine démarre. Si KDE demande quels écrans partager, coche ceux que tu veux.'
   local i; for ((i = 0; i < ${STEAMDUO_ATTENTE:-60}; i++)); do

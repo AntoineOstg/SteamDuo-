@@ -9,11 +9,20 @@ PORT=8443            # HTTPS (TCP)
 PORT_CERTIFICAT=8124 # seulement pendant « certificat »
 PORT_REGLAGE=18443   # seulement pendant l'installation, sur 127.0.0.1
 UDP_MIN=47800 UDP_MAX=47809
-SERVEUR_PID='' TRAVAIL=''
+SERVEUR_PID='' TRAVAIL='' FENETRE=''
+SUNSHINE=dev.lizardbyte.app.Sunshine
+UNITES=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
+AUTODEMARRAGE=${XDG_CONFIG_HOME:-$HOME/.config}/autostart/steamduo.desktop
+MENU=${XDG_DATA_HOME:-$HOME/.local/share}/applications/steamduo.desktop
 
 dire()   { printf '%s\n' "$*"; }
 titre()  { printf '\n\033[1m%s\033[0m\n' "$*"; }
-erreur() { printf '\033[31mErreur :\033[0m %s\n' "$*" >&2; exit 1; }
+erreur() {
+  printf '\033[31mErreur :\033[0m %s\n' "$*" >&2
+  # Lancé par l'icône, il n'y a pas de terminal : le message s'affiche dans une fenêtre.
+  if [[ -n $FENETRE ]] && command -v kdialog >/dev/null; then kdialog --title SteamDuo --error "$*" >/dev/null 2>&1 || true; fi
+  exit 1
+}
 nettoyer() {
   if [[ -n $SERVEUR_PID ]]; then kill "$SERVEUR_PID" 2>/dev/null || true; wait "$SERVEUR_PID" 2>/dev/null || true; fi
   if [[ -n $TRAVAIL ]]; then rm -rf -- "$TRAVAIL"; fi
@@ -181,10 +190,23 @@ installer() {
   # Écrit en dernier : le compte existe, plus personne ne peut en créer.
   ecrire_config "$DONNEES/config.json" "$ip" "$PORT" false true
 
+  creer_raccourcis
+  if systemctl --user is-active --quiet steamduo.service 2>/dev/null; then
+    systemctl --user restart steamduo.service; dire 'SteamDuo relancé avec cette version.'
+  fi
+  if [[ ! -f $DONNEES/automatique && -t 0 ]]; then
+    local rep; read -rp "Lancer SteamDuo tout seul à l'ouverture du mode Bureau ? [o/N] " rep
+    if [[ $rep == [oO] ]]; then automatique oui; else automatique non; fi
+  fi
+
   titre 'Ensuite'
-  dire "  1. $DONNEES/steamduo.sh associer      (relie SteamDuo à Sunshine)"
-  dire "  2. $DONNEES/steamduo.sh certificat    (une seule fois, pour l'iPhone)"
-  dire "  3. $DONNEES/steamduo.sh demarrer"
+  if ! grep -q '"pair_info": *{' "$DONNEES/data.json" 2>/dev/null; then
+    dire "  1. $DONNEES/steamduo.sh associer      (relie SteamDuo à Sunshine)"
+    dire "  2. $DONNEES/steamduo.sh certificat    (une seule fois, pour l'iPhone)"
+    dire '  3. Double-clique sur « SteamDuo » sur le bureau.'
+  else
+    dire '  Double-clique sur « SteamDuo » sur le bureau.'
+  fi
 }
 
 associer() {
@@ -209,13 +231,175 @@ certificat() {
   (cd "$TRAVAIL" && python3 -Im http.server "$PORT_CERTIFICAT" --bind "$ip") || true
 }
 
+# ── Icône, services et démarrage automatique ────────────────────
+bureau() { local d; d=$(xdg-user-dir DESKTOP 2>/dev/null || true); [[ -d $d && $d != "$HOME" ]] || d=$HOME/Desktop; printf '%s' "$d"; }
+
+creer_raccourcis() {
+  mkdir -p -- "$UNITES" "$(dirname -- "$MENU")" "$(bureau)"
+  # PartOf : tout s'arrête quand on quitte le mode Bureau.
+  cat > "$UNITES/steamduo.service" <<FIN
+[Unit]
+Description=SteamDuo
+PartOf=graphical-session.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+ExecStart="$DONNEES/steamduo.sh" demarrer
+SuccessExitStatus=130 143
+Restart=on-failure
+RestartSec=5
+FIN
+  # Sert seulement si Sunshine n'est pas déjà ouvert ni lancé par son propre service.
+  cat > "$UNITES/steamduo-sunshine.service" <<FIN
+[Unit]
+Description=Sunshine, lancé par SteamDuo
+PartOf=graphical-session.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+ExecStart=/usr/bin/env flatpak run $SUNSHINE
+ExecStop=/usr/bin/env flatpak kill $SUNSHINE
+SuccessExitStatus=137 143
+Restart=on-failure
+RestartSec=5
+FIN
+  cat > "$MENU" <<FIN
+[Desktop Entry]
+Type=Application
+Name=SteamDuo
+Comment=Pilote la Steam Deck depuis l'iPhone
+Exec="$DONNEES/steamduo.sh" lancer
+Icon=$DONNEES/programme/static/icones/icone-512.png
+Terminal=false
+Categories=Utility;
+Actions=arreter;ecrans;diagnostic;
+
+[Desktop Action arreter]
+Name=Arrêter SteamDuo
+Exec="$DONNEES/steamduo.sh" arreter
+
+[Desktop Action ecrans]
+Name=Choisir les écrans
+Exec=konsole --hold -e "$DONNEES/steamduo.sh" ecrans
+
+[Desktop Action diagnostic]
+Name=Diagnostic
+Exec=konsole --hold -e "$DONNEES/steamduo.sh" diagnostic
+FIN
+  # Exécutable : KDE lance l'icône sans demander de confirmation.
+  chmod 700 "$MENU"; cp -p -- "$MENU" "$(bureau)/SteamDuo.desktop"
+  systemctl --user daemon-reload 2>/dev/null || true
+  dire 'Icône « SteamDuo » posée sur le bureau et dans le menu.'
+}
+
+automatique() {
+  installe
+  case ${1:-} in
+    oui)
+      mkdir -p -- "$(dirname -- "$AUTODEMARRAGE")"
+      cat > "$AUTODEMARRAGE" <<FIN
+[Desktop Entry]
+Type=Application
+Name=SteamDuo
+Exec="$DONNEES/steamduo.sh" lancer --auto
+Icon=$DONNEES/programme/static/icones/icone-512.png
+OnlyShowIn=KDE;
+FIN
+      echo oui > "$DONNEES/automatique"; dire "SteamDuo se lancera à l'ouverture du mode Bureau." ;;
+    non)
+      rm -f -- "$AUTODEMARRAGE"
+      echo non > "$DONNEES/automatique"; dire 'SteamDuo ne se lancera que par son icône.' ;;
+    *) erreur 'précise : automatique oui, ou automatique non' ;;
+  esac
+}
+
+sunshine_repond() { [[ $(curl -s -m 2 --noproxy '*' http://127.0.0.1:47989/serverinfo 2>/dev/null) == *'<hostname>'* ]]; }
+# Le service qui fait tourner Sunshine, s'il y en a un.
+service_sunshine() {
+  local u; for u in "app-$SUNSHINE.service" steamduo-sunshine.service; do
+    if systemctl --user is-active --quiet "$u" 2>/dev/null; then printf '%s' "$u"; return; fi
+  done
+}
+arreter_sunshine() {
+  local u; u=$(service_sunshine)
+  [[ -z $u ]] || systemctl --user stop "$u"
+  flatpak kill "$SUNSHINE" 2>/dev/null || true
+  local i; for ((i = 0; i < 15; i++)); do sunshine_repond || return 0; sleep 1; done
+  erreur "Sunshine ne s'arrête pas : quitte-le depuis son icône."
+}
+lancer_sunshine() {
+  local u=steamduo-sunshine.service v
+  if systemctl --user is-enabled --quiet "app-$SUNSHINE.service" 2>/dev/null; then u=app-$SUNSHINE.service; fi
+  # Sunshine et le portail ont besoin de savoir dans quelle session ils sont.
+  for v in WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP; do
+    [[ -z ${!v:-} ]] || systemctl --user import-environment "$v" 2>/dev/null || true
+  done
+  systemctl --user reset-failed "$u" 2>/dev/null || true
+  systemctl --user start "$u"
+}
+
+annoncer() {
+  dire "$*"
+  if command -v notify-send >/dev/null; then notify-send -a SteamDuo -i "$DONNEES/programme/static/icones/icone-192.png" SteamDuo "$*" 2>/dev/null || true
+  elif command -v kdialog >/dev/null; then kdialog --title SteamDuo --passivepopup "$*" 6 >/dev/null 2>&1 & fi
+}
+
+lancer() {
+  FENETRE=1
+  installe
+  local auto='' ip attendu i; [[ ${1:-} != --auto ]] || auto=1
+  attendu=$(cat "$DONNEES/adresse")
+  # À l'ouverture de session, le Wi-Fi peut arriver après nous.
+  if [[ -n $auto ]]; then
+    for ((i = 0; i < 30; i++)); do [[ $(FENETRE='' adresse_locale 2>/dev/null || true) != "$attendu" ]] || break; sleep 1; done
+  fi
+  ip=$(adresse_locale)
+  [[ $ip == "$attendu" ]] || erreur "L'adresse de la Deck a changé : $ip au lieu de $attendu. Relance « installer » depuis le dossier téléchargé, puis « certificat »."
+
+  if [[ -z $auto ]] && ! port_libre "$ip" "$PORT" && sunshine_repond; then
+    if command -v kdialog >/dev/null && kdialog --title SteamDuo --yes-label 'Arrêter' --no-label 'Laisser tourner' \
+      --yesno "SteamDuo tourne déjà.\n\nSur l'iPhone, ouvre l'app SteamDuo." 2>/dev/null; then arreter; else dire 'SteamDuo tourne déjà.'; fi
+    return
+  fi
+
+  # Sunshine a peut-être son propre démarrage automatique : on lui laisse le temps.
+  if [[ -n $auto ]] && grep -lsq "$SUNSHINE" "$(dirname -- "$AUTODEMARRAGE")"/*Sunshine*.desktop; then
+    for ((i = 0; i < 20; i++)); do ! sunshine_repond || break; sleep 1; done
+  fi
+  sunshine_repond || lancer_sunshine
+  if port_libre "$ip" "$PORT"; then
+    systemctl --user reset-failed steamduo.service 2>/dev/null || true
+    systemctl --user start steamduo.service
+  fi
+  for ((i = 0; i < ${STEAMDUO_ATTENTE:-60}; i++)); do
+    if ! port_libre "$ip" "$PORT" && sunshine_repond; then
+      annoncer "Prêt. Ouvre SteamDuo sur l'iPhone."; return
+    fi
+    ! systemctl --user is-failed --quiet steamduo.service steamduo-sunshine.service 2>/dev/null || break
+    sleep 1
+  done
+  if port_libre "$ip" "$PORT"; then erreur "SteamDuo n'a pas démarré. Clic droit sur l'icône > Diagnostic."; fi
+  erreur "Sunshine ne répond pas. Si KDE demande quels écrans partager, réponds-lui. Sinon : clic droit sur l'icône > Diagnostic."
+}
+
+arreter() {
+  installe
+  systemctl --user stop steamduo.service 2>/dev/null || true
+  # Un Sunshine ouvert par toi ou par son propre service reste ouvert.
+  systemctl --user stop steamduo-sunshine.service 2>/dev/null || true
+  port_libre "$(cat "$DONNEES/adresse")" "$PORT" || erreur 'SteamDuo tourne encore dans une fenêtre Konsole : ferme-la.'
+  annoncer 'SteamDuo est arrêté.'
+}
+
 demarrer() {
   installe
   local ip; ip=$(adresse_locale)
   [[ $ip == "$(cat "$DONNEES/adresse")" ]] || erreur "l'adresse de la Deck a changé ($ip). Relance « installer » depuis le dossier téléchargé, puis « certificat »."
   port_libre "$ip" "$PORT" || erreur "le port $PORT est déjà pris : SteamDuo tourne peut-être déjà."
   titre "SteamDuo tourne : https://$ip:$PORT"
-  dire 'Garde cette fenêtre ouverte. Ctrl+C pour arrêter.'
+  [[ ! -t 1 ]] || dire 'Garde cette fenêtre ouverte. Ctrl+C pour arrêter.'
   cd "$DONNEES/programme"
   ./steamduo-serveur --config-path "$DONNEES/config.json" &
   SERVEUR_PID=$!
@@ -230,7 +414,7 @@ diagnostic() {
   titre 'SteamDuo'
   [[ $(adresse_locale) == "$ip" ]] && bon "adresse $ip" || pas "l'adresse de la Deck n'est plus $ip : relance « installer », puis « certificat »"
   openssl verify -CAfile "$DONNEES/steamduo-autorite.crt" "$DONNEES/serveur.crt" >/dev/null 2>&1 && bon 'certificat valide' || pas 'certificat expiré : supprime serveur.crt, relance « installer », puis « certificat »'
-  if port_libre "$ip" "$PORT"; then pas 'SteamDuo ne tourne pas : lance « demarrer » et garde sa fenêtre ouverte'
+  if port_libre "$ip" "$PORT"; then pas 'SteamDuo ne tourne pas : double-clique sur son icône'
   else
     code=$(curl -s -m 5 --noproxy '*' --cacert "$DONNEES/steamduo-autorite.crt" -o /dev/null -w '%{http_code}' "https://$ip:$PORT/" || true)
     [[ $code == 200 ]] && bon 'SteamDuo tourne et répond en HTTPS' || pas "SteamDuo répond mal (code $code)"
@@ -257,7 +441,7 @@ diagnostic() {
 # KDE retient les écrans autorisés grâce à un jeton gardé par Sunshine.
 # On le met de côté et on relance Sunshine : KDE repose alors la question.
 ecrans() {
-  local app=dev.lizardbyte.app.Sunshine dossier jeton rep service=''
+  local app=$SUNSHINE dossier jeton rep service
   # « portal_token », ou « portal_token.<bureau> » dans les Sunshine plus récents.
   dossier="$HOME/.var/app/$app/config/sunshine"
   jetons() { find "$dossier" -maxdepth 1 -type f -name 'portal_token*' ! -name '*.avant' -size +0 2>/dev/null; }
@@ -269,11 +453,10 @@ ecrans() {
   dire "Sunshine va redémarrer : l'iPhone sera coupé un instant."
   read -rp 'Continuer ? [o/N] ' rep
   [[ $rep == [oO] ]] || { dire 'Rien de changé.'; return; }
-  systemctl --user is-active --quiet "app-$app.service" 2>/dev/null && service=1
-  if [[ -n $service ]]; then systemctl --user stop "app-$app.service"; else flatpak kill "$app" 2>/dev/null || true; fi
-  sleep 2
+  service=$(service_sunshine)
+  arreter_sunshine
   while read -r jeton; do mv -f -- "$jeton" "$jeton.avant"; done < <(jetons)
-  if [[ -n $service ]]; then systemctl --user start "app-$app.service"
+  if [[ -n $service ]]; then systemctl --user start "$service"
   else setsid flatpak run "$app" >/dev/null 2>&1 < /dev/null & fi
   dire 'Réponds à la fenêtre de KDE (deux minutes maximum)...'
   local i; for ((i = 0; i < ${STEAMDUO_ATTENTE:-120}; i++)); do
@@ -291,20 +474,22 @@ ecrans() {
 mot_de_passe() {
   installe
   local ip; ip=$(cat "$DONNEES/adresse")
-  port_libre "$ip" "$PORT" || erreur "arrête d'abord SteamDuo (Ctrl+C dans sa fenêtre)."
+  port_libre "$ip" "$PORT" || erreur "arrête d'abord SteamDuo : steamduo.sh arreter"
   dire 'Le compte est recréé : il faudra aussi refaire « associer ».'
   rm -f -- "$DONNEES/data.json"
   creer_compte
 }
 
 desinstaller() {
-  if [[ -f $DONNEES/adresse ]]; then
-    port_libre "$(cat "$DONNEES/adresse")" "$PORT" || erreur "arrête d'abord SteamDuo (Ctrl+C dans sa fenêtre)."
-  fi
-  dire "Ceci supprime : $DONNEES"
-  local rep; read -rp 'Continuer ? [o/N] ' rep
-  [[ $rep == [oO] ]] || { dire 'Rien de supprimé.'; return; }
   [[ $(basename -- "$DONNEES") == steamduo* ]] || erreur 'dossier inattendu, je ne touche à rien.'
+  local icone rep; icone=$(bureau)/SteamDuo.desktop
+  dire "Ceci arrête SteamDuo et supprime :"
+  printf '  %s\n' "$DONNEES" "$icone" "$MENU" "$AUTODEMARRAGE" "$UNITES/steamduo.service" "$UNITES/steamduo-sunshine.service"
+  read -rp 'Continuer ? [o/N] ' rep
+  [[ $rep == [oO] ]] || { dire 'Rien de supprimé.'; return; }
+  [[ ! -f $DONNEES/adresse ]] || arreter
+  rm -f -- "$icone" "$MENU" "$AUTODEMARRAGE" "$UNITES/steamduo.service" "$UNITES/steamduo-sunshine.service"
+  systemctl --user daemon-reload 2>/dev/null || true
   rm -rf -- "$DONNEES"
   dire 'Supprimé de la Deck. Il reste :'
   dire '  - Sunshine : https://localhost:47990 > Troubleshooting > Unpair, pour « SteamDuo »'
@@ -313,7 +498,8 @@ desinstaller() {
 }
 
 case ${1:-} in
-  installer|associer|certificat|demarrer|diagnostic|ecrans|desinstaller) "$1" ;;
+  installer|associer|certificat|lancer|arreter|automatique|demarrer|diagnostic|ecrans|desinstaller) "$@" ;;
   mot-de-passe) mot_de_passe ;;
-  *) dire 'Usage : steamduo.sh installer | associer | certificat | demarrer | ecrans | diagnostic | mot-de-passe | desinstaller'; exit 2 ;;
+  *) dire 'Usage : steamduo.sh installer | associer | certificat | lancer | arreter | automatique oui|non'
+     dire '                   | demarrer | ecrans | diagnostic | mot-de-passe | desinstaller'; exit 2 ;;
 esac

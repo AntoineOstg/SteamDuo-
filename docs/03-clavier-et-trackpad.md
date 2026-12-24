@@ -108,6 +108,7 @@ Rien ne démarre tout seul : fermer Konsole arrête SteamDuo.
 | `certificat` | Propose le certificat public à l'iPhone, le temps de la commande |
 | `ecrans` | Autorise les écrans à afficher (redémarre Sunshine) |
 | `diagnostic` | Cherche ce qui bloque, sans rien modifier |
+| `lancer`, `arreter`, `automatique oui` ou `non` | Voir l'[étape 5](05-lancement.md) |
 | `demarrer` | Lance SteamDuo ; `Ctrl+C` l'arrête |
 | `mot-de-passe` | Nouvelle phrase ; toutes les connexions sont coupées |
 | `desinstaller` | Supprime tout |
