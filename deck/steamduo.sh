@@ -191,6 +191,7 @@ installer() {
   ecrire_config "$DONNEES/config.json" "$ip" "$PORT" false true
 
   creer_raccourcis
+  [[ $(cat "$DONNEES/automatique" 2>/dev/null) != oui ]] || automatique oui >/dev/null
   if systemctl --user is-active --quiet steamduo.service 2>/dev/null; then
     systemctl --user restart steamduo.service; dire 'SteamDuo relancé avec cette version.'
   fi
@@ -271,7 +272,7 @@ Type=Application
 Name=SteamDuo
 Comment=Pilote la Steam Deck depuis l'iPhone
 Exec="$DONNEES/steamduo.sh" lancer
-Icon=$DONNEES/programme/static/icones/icone-512.png
+Icon=$DONNEES/programme/static/icones/duo-512.png
 Terminal=false
 Categories=Utility;
 Actions=arreter;ecrans;diagnostic;
@@ -304,7 +305,7 @@ automatique() {
 Type=Application
 Name=SteamDuo
 Exec="$DONNEES/steamduo.sh" lancer --auto
-Icon=$DONNEES/programme/static/icones/icone-512.png
+Icon=$DONNEES/programme/static/icones/duo-512.png
 OnlyShowIn=KDE;
 FIN
       echo oui > "$DONNEES/automatique"; dire "SteamDuo se lancera à l'ouverture du mode Bureau." ;;
@@ -342,7 +343,7 @@ lancer_sunshine() {
 
 annoncer() {
   dire "$*"
-  if command -v notify-send >/dev/null; then notify-send -a SteamDuo -i "$DONNEES/programme/static/icones/icone-192.png" SteamDuo "$*" 2>/dev/null || true
+  if command -v notify-send >/dev/null; then notify-send -a SteamDuo -i "$DONNEES/programme/static/icones/duo-192.png" SteamDuo "$*" 2>/dev/null || true
   elif command -v kdialog >/dev/null; then kdialog --title SteamDuo --passivepopup "$*" 6 >/dev/null 2>&1 & fi
 }
 

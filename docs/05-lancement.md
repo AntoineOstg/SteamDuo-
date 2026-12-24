@@ -45,6 +45,15 @@ Pour changer d'avis sur le démarrage automatique :
 Il ne concerne que le mode Bureau. En passant au mode Jeu, SteamDuo et le Sunshine
 qu'il a lancé doivent s'arrêter. Un Sunshine ouvert autrement n'est pas touché.
 
+## Changer l'icône sur l'iPhone
+
+iOS garde en général l'image du jour où l'app a été ajoutée. Pour voir la nouvelle :
+vérifie d'abord que ta phrase de passe est dans l'app Mots de passe, supprime
+SteamDuo de l'écran d'accueil, ouvre `https://192.168.1.98:8443` dans Safari, puis
+Partager > Sur l'écran d'accueil. Le certificat reste en place.
+
+L'icône est dessinée par `outils/icone.py` et rendue par `outils/icone.cjs`.
+
 ## Si ça coince
 
 - **« L'adresse de la Deck a changé »** : le certificat est lié à l'adresse. Réserve
