@@ -57,10 +57,22 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
 }
 
 /* Écran */
-/* Toute la largeur : l'image s'appuie sur la charnière et passe sous l'heure */
-#haut.pleine-largeur { padding-top: 0; }
-#haut.pleine-largeur .bureau { top: 100%; --ancre: -100%; }
-#ecran { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+/* Connexion et état de la liaison, tant que l'image n'est pas là */
+#haut { background: var(--fosse); }
+#accueil { flex: 1; min-height: 0; overflow: auto; display: grid; align-content: center; padding: 16px 48px; }
+#accueil h1 { font-size: 30px; line-height: 1.15; margin-bottom: 8px; }
+#accueil p { line-height: 1.45; max-width: 46ch; }
+#accueil label { display: block; margin: 20px 0 6px; font-weight: 600; }
+.ligne { display: flex; gap: 8px; }
+#phrase {
+  flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 12px 14px; border: 0; border-radius: 8px;
+  background: var(--clair); color: var(--encre); -webkit-user-select: text; user-select: text;
+}
+#accueil button { background: var(--safran); color: var(--encre); border-radius: 8px; padding: 12px 18px; font-weight: 700; }
+#accueil button:disabled { opacity: .6; }
+#relier { margin-top: 20px; }
+#erreur { color: var(--safran); margin-top: 12px; min-height: 1.45em; }
+#trace { margin-top: 16px; font-weight: 600; color: var(--safran); }
 /* Lu par VoiceOver ; à l'œil, les touches allumées suffisent */
 #etat { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* Le trackpad descend jusqu'au bord ; Réglages reste au-dessus de la barre d'iOS */
@@ -157,21 +169,22 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
 }
 .boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 14px; }
 .boutons [data-pas="0"] { grid-column: 1 / 3; }
-#reglages #pleine-largeur {
+#reglages .bascule {
   width: 100%; margin: 4px 0 6px; display: flex; align-items: center; justify-content: space-between;
 }
-#pleine-largeur i {
+.bascule i {
   width: 44px; height: 26px; margin: -4px 0; border-radius: 13px; background: var(--encre);
   padding: 3px; transition: background .15s;
 }
-#pleine-largeur i::before {
+.bascule i::before {
   content: ""; display: block; width: 20px; height: 20px; border-radius: 50%;
   background: var(--clair); transition: translate .15s;
 }
-#pleine-largeur[aria-checked="true"] i { background: var(--safran); }
-#pleine-largeur[aria-checked="true"] i::before { translate: 18px 0; }
-#fermer-reglages { grid-column: 1; }
-#mesures { grid-column: 2; grid-row: 1 / 3; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-content: start; }
+.bascule[aria-checked="true"] i { background: var(--safran); }
+.bascule[aria-checked="true"] i::before { translate: 18px 0; }
+#deconnecter { width: 100%; margin-top: 8px; }
+#fermer-reglages { grid-column: 2; grid-row: 1; align-self: end; }
+#mesures { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; align-content: start; }
 #mesures dt { color: #46646c; }
 #mesures dd { font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 #tourner {
@@ -184,29 +197,6 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
 
 @media (max-width: 480px) {
   #reglages { grid-template-columns: 1fr; }
-  #mesures { grid-column: 1; grid-row: auto; }
+  #mesures, #fermer-reglages { grid-column: 1; grid-row: auto; }
 }
 
-/* Bureau simulé, à la taille réelle de l'écran de la Deck */
-.bureau {
-  position: absolute; left: 50%; top: 50%; width: 1280px; height: 800px;
-  transform-origin: 0 0; overflow: hidden;
-  background: #5b7f95; color: #1c2529;
-  font: 14px/1.4 system-ui, "Noto Sans", sans-serif;
-}
-.fenetre { position: absolute; background: #fcfcfc; border: 1px solid #38505c; border-radius: 6px 6px 0 0; display: flex; flex-direction: column; overflow: hidden; }
-.fenetre h3 { font: inherit; font-weight: 600; text-align: center; padding: 6px; background: #dfe5e8; flex: none; }
-.notes { left: 40px; top: 40px; width: 640px; height: 420px; }
-.notes pre { flex: 1; padding: 14px; font: 18px/1.5 ui-monospace, "Noto Sans Mono", monospace; white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; }
-.notes pre::after { content: ""; display: inline-block; width: 2px; height: 1.1em; background: #1c2529; vertical-align: text-bottom; }
-.fichiers { left: 740px; top: 90px; width: 480px; height: 480px; }
-.liste { overflow: hidden; flex: 1; }
-.liste div { padding: 11px 16px; border-bottom: 1px solid #e4e9eb; }
-.liste div.choisi { background: #b9dcf2; }
-.depot { position: absolute; left: 60px; top: 520px; width: 240px; height: 170px; border: 3px dashed #dce8ee; border-radius: 10px; color: #fff; display: grid; place-items: center; text-align: center; font-size: 18px; padding: 12px; }
-.depot.survol { background: #ffffff40; }
-.taches { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: #e3e8ea; padding: 11px 16px; display: flex; justify-content: space-between; }
-.menu { position: absolute; background: #fff; border: 1px solid #7b8c94; padding: 5px 0; min-width: 190px; box-shadow: 0 4px 10px #0004; }
-.menu div { padding: 7px 16px; }
-.porte { position: absolute; background: #b9dcf2; padding: 7px 12px; border-radius: 4px; pointer-events: none; }
-.curseur { position: absolute; left: 0; top: 0; width: 26px; height: 34px; pointer-events: none; z-index: 5; }

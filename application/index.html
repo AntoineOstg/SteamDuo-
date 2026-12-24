@@ -9,17 +9,36 @@
 <meta name="apple-mobile-web-app-title" content="SteamDuo">
 <meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#17343D">
-<title>SteamDuo, maquette</title>
+<title>SteamDuo</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/icone-180.png">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <main id="coque">
   <section id="haut" aria-label="Écran de la Deck">
-    <div id="ecran"></div>
-    <span id="etat" role="status">Maquette, non reliée à la Deck</span>
+    <div id="accueil">
+      <form id="connexion" hidden>
+        <h1>Ouvre ta Deck</h1>
+        <p>La phrase de passe s’est affichée dans Konsole pendant l’installation.</p>
+        <input type="text" name="username" value="deck" autocomplete="username" hidden>
+        <label for="phrase">Phrase de passe</label>
+        <div class="ligne">
+          <input id="phrase" type="password" name="password" required autocomplete="current-password"
+            autocapitalize="none" autocorrect="off" spellcheck="false">
+          <button type="submit">Se connecter</button>
+        </div>
+        <p id="erreur" role="alert"></p>
+      </form>
+      <div id="liaison" hidden>
+        <h1 id="titre"></h1>
+        <p id="detail"></p>
+        <p id="trace" hidden></p>
+        <button id="relier" type="button" hidden>Réessayer</button>
+      </div>
+    </div>
+    <span id="etat" role="status"></span>
   </section>
   <section id="bas" aria-label="Clavier et trackpad">
     <div id="clavier"></div>
@@ -44,11 +63,12 @@
       <button type="button" data-pas="1">Descendre</button>
       <button type="button" data-pas="0">Automatique</button>
     </div>
-    <h2>Image de la Deck</h2>
-    <button id="pleine-largeur" type="button" role="switch" aria-checked="true">
-      <span>Toute la largeur</span><i aria-hidden="true"></i>
+    <h2>Trackpad</h2>
+    <button id="limiter" class="bascule" type="button" role="switch" aria-checked="true">
+      <span>Rester sur l’écran diffusé</span><i aria-hidden="true"></i>
     </button>
-    <p>Désactive pour garder l'heure et la batterie hors de l'image.</p>
+    <p>Désactive pour promener le curseur sur tous tes écrans.</p>
+    <button id="deconnecter" type="button">Se déconnecter</button>
   </div>
   <dl id="mesures"></dl>
   <button id="fermer-reglages" type="button">Fermer</button>
@@ -61,6 +81,6 @@
     <button type="button" id="ignorer-rotation">Continuer dans ce sens</button>
   </div>
 </div>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>

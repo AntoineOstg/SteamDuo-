@@ -37,13 +37,3 @@ export const NOMS = {
   ShiftLeft: 'Maj', ShiftRight: 'Maj', ControlLeft: 'Ctrl', ControlRight: 'Ctrl',
   AltLeft: 'Alt', AltRight: 'AltGr', MetaLeft: 'Win',
 };
-
-// Sert seulement à la maquette. À l'étape 3, c'est KDE qui choisira le caractère.
-export function caractere(touche, { maj, altgr, verr }) {
-  const l = touche.legende;
-  if (touche.options.fonction) return null;
-  if (typeof l === 'string') return altgr ? null : (maj !== verr ? l.toUpperCase() : l);
-  if (altgr) return l[2] ?? null;
-  if (/^[a-z]$/.test(l[0])) return maj !== verr ? l[1] : l[0];
-  return maj ? (l[1] ?? null) : l[0];
-}

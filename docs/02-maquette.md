@@ -1,5 +1,8 @@
 # Étape 2 : essayer la maquette sur le Duo
 
+> Étape terminée. La maquette a laissé la place à `application/` ; ces commandes
+> téléchargent sa dernière version, conservée dans l'historique Git.
+
 La maquette montre l'interface complète avec un **faux bureau** de 1280 × 800.
 Elle n'envoie rien à la Deck : elle s'affiche seulement depuis elle.
 
@@ -9,7 +12,7 @@ Sur la Deck, dans Konsole :
 
 ```bash
 mkdir -p ~/steamduo-maquette
-curl -L https://github.com/AntoineOstg/SteamDuo-/archive/refs/heads/claude/amazing-wozniak-x6694m.tar.gz \
+curl -L https://github.com/AntoineOstg/SteamDuo-/archive/5143a1f531b54a54b83d5ec96bd63ad2de2a1318.tar.gz \
   | tar xz --strip-components=1 -C ~/steamduo-maquette
 python3 -m http.server 8420 --bind 192.168.1.98 --directory ~/steamduo-maquette/maquette
 ```
@@ -26,11 +29,6 @@ Sur l'iPhone, avec le même Wi-Fi :
 2. Partager > **Sur l'écran d'accueil**, en gardant l'ouverture comme app web.
 3. Lance SteamDuo depuis l'icône, ouvre le Duo et tourne-le pour que la
    charnière soit horizontale.
-
-## Mettre à jour
-
-Relance la commande `curl` ci-dessus, puis ferme complètement SteamDuo et
-rouvre-la. Réglages affiche le numéro de version.
 
 ## À vérifier
 
@@ -53,12 +51,6 @@ rouvre-la. Réglages affiche le numéro de version.
 
 `Ctrl+C` dans Konsole, puis `rm -r ~/steamduo-maquette`. Sur l'iPhone, supprime
 l'icône SteamDuo.
-
-## Tests automatiques
-
-`outils/tester-maquette.cjs` vérifie la frappe AZERTY, les modificateurs, les
-gestes et la coupure dans Chromium, en 669 × 951. Il ne prouve rien sur Safari,
-la charnière ou le confort de frappe.
 
 ## Mesures relevées sur le Duo
 

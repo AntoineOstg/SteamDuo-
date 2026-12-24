@@ -1,0 +1,192 @@
+import * as P from './protocole.js?v=6';
+
+const API = 'api';
+
+/** Erreur dont le message peut être affiché tel quel. */
+export class Souci extends Error {
+  constructor(message, connexionRequise = false) { super(message); this.connexionRequise = connexionRequise; }
+}
+
+async function appeler(chemin, { methode = 'GET', json, corps, type, delai = 15000, ...reste } = {}) {
+  let r;
+  try {
+    r = await fetch(chemin, {
+      method: methode, credentials: 'same-origin', cache: 'no-store',
+      headers: json ? { 'Content-Type': 'application/json' } : type ? { 'Content-Type': type } : {},
+      body: json ? JSON.stringify(json) : corps, signal: AbortSignal.timeout(delai), ...reste,
+    });
+  } catch {
+    throw new Souci('La Deck ne répond pas. Vérifie qu’elle est allumée, que SteamDuo tourne et que l’iPhone est sur le même Wi-Fi.');
+  }
+  // 409 et 400 : ancienne session inconnue du serveur
+  if (r.status === 401) throw new Souci('Entre la phrase de passe.', true);
+  if (r.status === 403) throw new Souci('Sunshine ne reconnaît pas SteamDuo. Sur la Deck, lance « steamduo.sh associer ».');
+  return r;
+}
+
+export async function dejaConnecte() {
+  try { return (await appeler(`${API}/authenticate`)).ok; }
+  catch (e) { if (e.connexionRequise) return false; throw e; }
+}
+
+export async function seConnecter(phrase) {
+  let r;
+  try {
+    r = await appeler(`${API}/login`, { methode: 'POST', json: { name: 'deck', password: phrase } });
+  } catch (e) {
+    if (e.connexionRequise) throw new Souci('Phrase de passe incorrecte.', true);
+    throw e;
+  }
+  if (r.status === 429) {
+    const s = Number(r.headers.get('Retry-After')) || 60;
+    const t = s < 90 ? `${s} secondes` : `${Math.ceil(s / 60)} minutes`;
+    throw new Souci(`Trop d’essais. Réessaie dans ${t}.`, true);
+  }
+  if (!r.ok) throw new Souci('Phrase de passe incorrecte.', true);
+}
+
+export const seDeconnecter = () => appeler(`${API}/logout`, { methode: 'POST' }).catch(() => {});
+
+/** Première machine Sunshine associée, et son application « Desktop ». */
+async function trouverBureau() {
+  // Réponse en plusieurs lignes JSON : l'état en mémoire, puis l'état vérifié.
+  const lignes = (await (await appeler(`${API}/hosts`)).text()).trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  const machines = new Map((lignes[0]?.hosts ?? []).map((h) => [h.host_id, h]));
+  for (const h of lignes.slice(1)) machines.set(h.host_id, h);
+  const machine = [...machines.values()].find((h) => h.paired === 'Paired');
+  if (!machine) throw new Souci('Sunshine n’est pas associé. Sur la Deck, lance « steamduo.sh associer ».');
+  if (!machine.server_state) throw new Souci('Sunshine ne tourne pas. Ouvre-le sur la Deck, puis réessaie.');
+  const r = await appeler(`${API}/apps?host_id=${machine.host_id}`);
+  if (!r.ok) throw new Souci('Sunshine n’a pas donné la liste de ses applications. Redémarre-le, puis réessaie.');
+  const { apps } = await r.json();
+  const app = apps.find((a) => /^(desktop|bureau)$/i.test(a.title.trim()));
+  if (!app) throw new Souci('Il manque l’application « Desktop » dans Sunshine. Ajoute-la dans son onglet Applications.');
+  return { machine: machine.host_id, app: app.app_id };
+}
+
+/**
+ * Session avec la Deck. surEtat reçoit 'attente', 'reliee' ou 'coupee' (+ raison).
+ * Rien n'est mis en file pendant une coupure : les touches ne partent jamais en retard.
+ */
+export class Liaison {
+  #pair = null; #canal = null; #adresse = null; #numero = 0;
+
+  constructor(surEtat, surPiste = () => {}) { this.surEtat = surEtat; this.surPiste = surPiste; }
+
+  get reliee() { return this.#canal?.readyState === 'open'; }
+
+  async ouvrir({ largeur = 1280, hauteur = 800, images = 60, debit = 8000 } = {}) {
+    this.fermer();
+    const numero = ++this.#numero;
+    const perime = () => numero !== this.#numero;
+    this.surEtat('attente');
+    try {
+      const { machine, app } = await trouverBureau();
+      if (perime()) return;
+
+      const pair = this.#pair = new RTCPeerConnection({ iceServers: [] });
+      pair.addTransceiver('video', { direction: 'recvonly' });
+      pair.addTransceiver('audio', { direction: 'recvonly' });
+      pair.createDataChannel('dummy');       // sans lui, l'offre n'aurait pas de canal de données
+      pair.addEventListener('track', (e) => { if (!perime()) this.surPiste(e.track); });
+      pair.addEventListener('datachannel', ({ channel }) => {
+        if (channel.label !== 'moonlight.control') return;
+        channel.binaryType = 'arraybuffer';
+        const pret = () => { if (!perime()) { this.#canal = channel; this.surEtat('reliee'); } };
+        if (channel.readyState === 'open') pret(); else channel.addEventListener('open', pret);
+        channel.addEventListener('close', () => { if (!perime()) this.#couper('La liaison avec la Deck s’est fermée.'); });
+      });
+      pair.addEventListener('connectionstatechange', () => {
+        if (!perime() && pair.connectionState === 'failed') this.#couper('La liaison avec la Deck est perdue.');
+      });
+
+      const candidats = [];
+      pair.addEventListener('icecandidate', ({ candidate }) => {
+        if (candidate?.candidate) { candidats.push(candidate.candidate); this.#envoyerCandidats(candidats); }
+      });
+      await pair.setLocalDescription(await pair.createOffer());
+      const options = {
+        'app-id': app, 'mode': `${largeur}x${hauteur}x${images}`, 'bitrate': debit,
+        'hdr': 0, 'local-audio-play-mode': 1, 'host-id': machine,
+      };
+      // Attributs de session : après l'en-tête, avant le premier média.
+      const sdp = pair.localDescription.sdp.replace(/\r\nm=/,
+        `\r\n${Object.entries(options).map(([k, v]) => `a=x-moonlight-${k}:${v}`).join('\r\n')}\r\nm=`);
+      const r = await appeler(`${API}/host/stream/webrtc`, { methode: 'POST', corps: sdp, type: 'application/sdp', delai: 30000 });
+      if (perime()) {
+        const oubliee = r.headers.get('Location');
+        if (oubliee) appeler(oubliee, { methode: 'DELETE' }).catch(() => {});
+        return;
+      }
+      if (!r.ok) throw new Souci('Sunshine a refusé d’ouvrir le bureau. Ferme les autres sessions Moonlight, puis réessaie.');
+      this.#adresse = r.headers.get('Location');
+      await pair.setRemoteDescription({ type: 'answer', sdp: await r.text() });
+      this.#envoyerCandidats(candidats);
+      setTimeout(() => { if (!perime() && !this.reliee) this.#couper('La Deck répond, mais la liaison directe ne s’ouvre pas.'); }, 15000);
+    } catch (e) {
+      if (!perime()) this.#couper(e instanceof Souci ? e.message : `Erreur inattendue : ${e.message}`, e.connexionRequise);
+    }
+  }
+
+  #envoyerCandidats(candidats) {
+    if (!this.#adresse || !candidats.length) return;
+    const corps = candidats.splice(0).map((c) => `a=${c}`).join('\r\n');
+    appeler(this.#adresse, { methode: 'PATCH', corps, type: 'application/trickle-ice-sdpfrag' }).catch(() => {});
+  }
+
+  #couper(raison, connexionRequise = false) { this.fermer(); this.surEtat('coupee', raison, connexionRequise); }
+
+  /** Ferme la session. keepalive : la demande part même si iOS suspend l'app. */
+  fermer() {
+    this.#numero++;
+    const adresse = this.#adresse;
+    this.#pair?.close();
+    this.#pair = this.#canal = this.#adresse = null;
+    if (adresse) appeler(adresse, { methode: 'DELETE', keepalive: true }).catch(() => {});
+  }
+
+  envoyer(paquet) {
+    if (!this.reliee) return false;
+    this.#canal.send(paquet);
+    return true;
+  }
+}
+
+/**
+ * Traduit les gestes du trackpad. Par défaut le curseur est « placé » : il reste
+ * dans l'écran diffusé. En mode libre, il est « poussé » et peut changer d'écran.
+ */
+export class Souris {
+  // Unités dix fois plus fines que le pixel, pour des gestes lents bien lisses.
+  static FIN = 10;
+  constructor(envoyer, largeur = 1280, hauteur = 800) {
+    this.envoyer = envoyer; this.l = largeur; this.h = hauteur; this.libre = false;
+    this.recentrer();
+  }
+  recentrer() {
+    this.x = this.l / 2; this.y = this.h / 2;
+    this.dx = this.dy = this.vx = this.vy = 0; this.prevu = false;
+  }
+  recevoir(e) {
+    if (e.type === 'bouton') { this.vider(); this.envoyer(P.bouton(e.bouton, e.bas)); return; }
+    if (e.type === 'deplacer') { this.dx += e.dx; this.dy += e.dy; } else { this.vx += e.dx; this.vy += e.dy; }
+    // Un seul paquet par image, même si l'écran envoie plusieurs mouvements.
+    if (!this.prevu) { this.prevu = true; requestAnimationFrame(() => this.vider()); }
+  }
+  vider() {
+    this.prevu = false;
+    if (this.libre) {
+      const x = Math.trunc(this.dx), y = Math.trunc(this.dy);
+      if (x || y) { this.envoyer(P.deplacer(x, y)); this.dx -= x; this.dy -= y; }
+    } else if (this.dx || this.dy) {
+      this.x = Math.max(0, Math.min(this.l - 1 / Souris.FIN, this.x + this.dx));
+      this.y = Math.max(0, Math.min(this.h - 1 / Souris.FIN, this.y + this.dy));
+      this.dx = this.dy = 0;
+      this.envoyer(P.placer(this.x * Souris.FIN, this.y * Souris.FIN, this.l * Souris.FIN, this.h * Souris.FIN));
+    }
+    // Le contenu suit les doigts. 120 = un cran, soit environ 30 points de geste.
+    const v = Math.trunc(this.vy * 4), h = Math.trunc(-this.vx * 4);
+    if (v) { this.envoyer(P.defilerV(v)); this.vy -= v / 4; }
+    if (h) { this.envoyer(P.defilerH(h)); this.vx += h / 4; }
+  }
+}

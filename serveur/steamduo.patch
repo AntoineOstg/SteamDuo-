@@ -1,0 +1,500 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 5394c76..229d8c2 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -56,16 +56,12 @@ dependencies = [
+  "actix-utils",
+  "base64 0.23.1",
+  "bitflags",
+- "brotli",
+- "brotli-decompressor",
+  "bytes",
+  "bytestring",
+  "derive_more",
+  "encoding_rs",
+- "flate2",
+  "foldhash",
+  "futures-core",
+- "h2",
+  "hashify",
+  "http 0.2.12",
+  "httparse",
+@@ -83,7 +79,6 @@ dependencies = [
+  "tokio",
+  "tokio-util",
+  "tracing",
+- "zstd",
+ ]
+ 
+ [[package]]
+@@ -252,12 +247,6 @@ dependencies = [
+  "tokio-util",
+ ]
+ 
+-[[package]]
+-name = "adler2"
+-version = "2.0.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
+-
+ [[package]]
+ name = "aead"
+ version = "0.5.2"
+@@ -323,21 +312,6 @@ dependencies = [
+  "memchr",
+ ]
+ 
+-[[package]]
+-name = "alloc-no-stdlib"
+-version = "3.0.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "c2fb6cfd47bf496ff64095c20eaba0c201404ee38714d4142fcfa1dc334fcc7a"
+-
+-[[package]]
+-name = "alloc-stdlib"
+-version = "0.3.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "0b5c1865780388bfa186411ab5f247819487fc4864c6e9c3106611fa347586e1"
+-dependencies = [
+- "alloc-no-stdlib",
+-]
+-
+ [[package]]
+ name = "anstream"
+ version = "1.0.0"
+@@ -567,27 +541,6 @@ dependencies = [
+  "generic-array",
+ ]
+ 
+-[[package]]
+-name = "brotli"
+-version = "9.1.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "9071f285ed78f04f37d675abaaef5de7689e2f30a216c8dc6795465d81910a13"
+-dependencies = [
+- "alloc-no-stdlib",
+- "alloc-stdlib",
+- "brotli-decompressor",
+-]
+-
+-[[package]]
+-name = "brotli-decompressor"
+-version = "6.3.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "cc031cd87c6529082b0b65c604e86af0ed7744841b17ccfe60b1e31fa606179e"
+-dependencies = [
+- "alloc-no-stdlib",
+- "alloc-stdlib",
+-]
+-
+ [[package]]
+ name = "bstr"
+ version = "1.14.0"
+@@ -880,15 +833,6 @@ dependencies = [
+  "rustc_version",
+ ]
+ 
+-[[package]]
+-name = "crc32fast"
+-version = "1.5.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "2b929dd2a135771f40afabd1073f85eed59c800b7c61901e5c254270497dad64"
+-dependencies = [
+- "cfg-if",
+-]
+-
+ [[package]]
+ name = "crossbeam-channel"
+ version = "0.5.17"
+@@ -1179,17 +1123,6 @@ version = "0.4.7"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "b7ac824320a75a52197e8f2d787f6a38b6718bb6897a35142d749af3c0e8f4fe"
+ 
+-[[package]]
+-name = "flate2"
+-version = "1.1.11"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4"
+-dependencies = [
+- "crc32fast",
+- "miniz_oxide",
+- "zlib-rs",
+-]
+-
+ [[package]]
+ name = "fnv"
+ version = "1.0.7"
+@@ -1376,25 +1309,6 @@ dependencies = [
+  "polyval",
+ ]
+ 
+-[[package]]
+-name = "h2"
+-version = "0.3.27"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "0beca50380b1fc32983fc1cb4587bfa4bb9e78fc259aad4a0032d2080309222d"
+-dependencies = [
+- "bytes",
+- "fnv",
+- "futures-core",
+- "futures-sink",
+- "futures-util",
+- "http 0.2.12",
+- "indexmap",
+- "slab",
+- "tokio",
+- "tokio-util",
+- "tracing",
+-]
+-
+ [[package]]
+ name = "hashbrown"
+ version = "0.17.1"
+@@ -1777,16 +1691,6 @@ version = "0.2.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
+ 
+-[[package]]
+-name = "miniz_oxide"
+-version = "0.9.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
+-dependencies = [
+- "adler2",
+- "simd-adler32",
+-]
+-
+ [[package]]
+ name = "mio"
+ version = "1.2.5"
+@@ -3073,12 +2977,6 @@ dependencies = [
+  "rand_core 0.6.4",
+ ]
+ 
+-[[package]]
+-name = "simd-adler32"
+-version = "0.3.10"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
+-
+ [[package]]
+ name = "simdutf8"
+ version = "0.1.5"
+@@ -3365,7 +3263,6 @@ dependencies = [
+  "futures-util",
+  "libc",
+  "pin-project-lite",
+- "slab",
+  "tokio",
+ ]
+ 
+@@ -3533,9 +3430,9 @@ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
+ 
+ [[package]]
+ name = "url"
+-version = "2.5.8"
++version = "2.5.9"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
++checksum = "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
+ dependencies = [
+  "form_urlencoded",
+  "idna",
+@@ -4012,42 +3909,8 @@ dependencies = [
+  "syn 3.0.10",
+ ]
+ 
+-[[package]]
+-name = "zlib-rs"
+-version = "0.6.8"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b268e58e7c693d7c271f93ffc4ba3b380412554231c85bf61ca7af91042a4112"
+-
+ [[package]]
+ name = "zmij"
+ version = "1.0.23"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+-
+-[[package]]
+-name = "zstd"
+-version = "0.14.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ad5020ab8f27bfc0024ad0a07aed6bf022a16208f479686fbed4fdd0c85eb0b3"
+-dependencies = [
+- "zstd-safe",
+-]
+-
+-[[package]]
+-name = "zstd-safe"
+-version = "8.3.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "5a9ea9cc2576c2fcc104e9cec04f46e3ede564f4fbc206831e4ef7e859a4140d"
+-dependencies = [
+- "zstd-sys",
+-]
+-
+-[[package]]
+-name = "zstd-sys"
+-version = "2.1.3+zstd.1.5.7"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f729a06d0257428fd9d997ac8db7e1407bd0262ab016b085b36bc52957c0052d"
+-dependencies = [
+- "cc",
+- "pkg-config",
+-]
+diff --git a/Cargo.toml b/Cargo.toml
+index f47fc24..d2e5461 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -17,7 +17,15 @@ bytes = "1.12.0"
+ async-trait = "0.1.92"
+ 
+ # Http Server
+-actix-web = { version = "4.24.2", features = ["rustls-0_23"] }
++# SteamDuo : sans "http2" (h2 0.3 : RUSTSEC-2026-0258) ni compression (inutile en local)
++actix-web = { version = "4.24.2", default-features = false, features = [
++    "macros",
++    "cookies",
++    "unicode",
++    "compat",
++    "ws",
++    "rustls-0_23",
++] }
+ rustls = { version = "0.23.49", default-features = false, features = [
+     "logging",
+     "std",
+diff --git a/src/api/auth.rs b/src/api/auth.rs
+index 4658ee7..c322514 100644
+--- a/src/api/auth.rs
++++ b/src/api/auth.rs
+@@ -10,7 +10,16 @@ use actix_web::{
+     web::{Data, Json},
+ };
+ use futures::future::{Ready, ready};
+-use std::{pin::Pin, time::Duration};
++use std::{
++    net::{IpAddr, Ipv4Addr},
++    pin::Pin,
++    sync::LazyLock,
++    time::Duration,
++};
++
++use crate::api::limiteur::Limiteur;
++
++use tracing::warn;
+ 
+ use crate::app::{
+     App, AppError,
+@@ -18,6 +27,9 @@ use crate::app::{
+     user::{Admin, AuthenticatedUser},
+ };
+ 
++/// SteamDuo : essais de connexion par adresse.
++static LIMITEUR: LazyLock<Limiteur> = LazyLock::new(Limiteur::default);
++
+ pub const COOKIE_SESSION_TOKEN_NAME: &str = "mlSession";
+ 
+ impl FromRequest for UserAuth {
+@@ -112,8 +124,19 @@ impl FromRequest for Admin {
+ #[post("/login")]
+ async fn login(
+     app: Data<App>,
++    req: HttpRequest,
+     Json(request): Json<PostLoginRequest>,
+ ) -> Result<HttpResponse, Error> {
++    let ip = req
++        .peer_addr()
++        .map_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED), |adresse| adresse.ip());
++    if let Err(attente) = LIMITEUR.commencer(ip) {
++        warn!(%ip, "SteamDuo : trop d'essais de connexion");
++        return Ok(HttpResponse::TooManyRequests()
++            .insert_header(("Retry-After", (attente.as_secs() + 1).to_string()))
++            .finish());
++    }
++
+     let user = if app.config().web_server.first_login_create_admin {
+         match app
+             .try_add_first_login(request.name.clone(), request.password.clone())
+@@ -137,6 +160,8 @@ async fn login(
+         .await?
+     };
+ 
++    LIMITEUR.reussi(ip);
++
+     let session_expiration = app.config().web_server.session_cookie_expiration;
+ 
+     let session = user.new_session(session_expiration).await?;
+diff --git a/src/api/limiteur.rs b/src/api/limiteur.rs
+new file mode 100644
+index 0000000..de29648
+--- /dev/null
++++ b/src/api/limiteur.rs
+@@ -0,0 +1,123 @@
++//! SteamDuo : limite les essais de connexion.
++//!
++//! Après `ESSAIS_LIBRES` échecs, l'adresse attend 30 s, puis le double à chaque
++//! nouvel échec (1 h au plus). Un essai est compté comme raté *avant* de vérifier le
++//! mot de passe : envoyer mille essais en parallèle ne contourne donc pas la limite.
++
++use std::{
++    collections::HashMap,
++    net::IpAddr,
++    sync::Mutex,
++    time::{Duration, Instant},
++};
++
++const ESSAIS_LIBRES: u32 = 5;
++const ATTENTE_DE_BASE: Duration = Duration::from_secs(30);
++const ATTENTE_MAX: Duration = Duration::from_secs(60 * 60);
++const OUBLI: Duration = Duration::from_secs(24 * 60 * 60);
++const ADRESSES_MAX: usize = 1024;
++
++#[derive(Clone, Copy)]
++struct Essais {
++    echecs: u32,
++    dernier: Instant,
++    bloque_jusqua: Option<Instant>,
++}
++
++#[derive(Default)]
++pub struct Limiteur {
++    essais: Mutex<HashMap<IpAddr, Essais>>,
++}
++
++impl Limiteur {
++    /// Enregistre un essai. `Err(attente)` si l'adresse doit patienter.
++    pub fn commencer(&self, ip: IpAddr) -> Result<(), Duration> {
++        self.commencer_a(ip, Instant::now())
++    }
++
++    fn commencer_a(&self, ip: IpAddr, maintenant: Instant) -> Result<(), Duration> {
++        let mut essais = self.essais.lock().unwrap_or_else(|e| e.into_inner());
++
++        essais.retain(|_, e| maintenant.saturating_duration_since(e.dernier) < OUBLI);
++        if essais.len() >= ADRESSES_MAX && !essais.contains_key(&ip) {
++            // Table pleine : on refuse plutôt que d'oublier un blocage en cours.
++            return Err(ATTENTE_DE_BASE);
++        }
++
++        let entree = essais.entry(ip).or_insert(Essais {
++            echecs: 0,
++            dernier: maintenant,
++            bloque_jusqua: None,
++        });
++
++        if let Some(fin) = entree.bloque_jusqua
++            && fin > maintenant
++        {
++            return Err(fin - maintenant);
++        }
++
++        entree.echecs = entree.echecs.saturating_add(1);
++        entree.dernier = maintenant;
++        entree.bloque_jusqua = entree.echecs.checked_sub(ESSAIS_LIBRES).map(|exces| {
++            let attente = ATTENTE_DE_BASE.saturating_mul(1 << exces.min(12));
++            maintenant + attente.min(ATTENTE_MAX)
++        });
++
++        Ok(())
++    }
++
++    /// Mot de passe correct : on repart de zéro pour cette adresse.
++    pub fn reussi(&self, ip: IpAddr) {
++        self.essais
++            .lock()
++            .unwrap_or_else(|e| e.into_inner())
++            .remove(&ip);
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::net::Ipv4Addr;
++
++    const IP: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 168, 1, 50));
++    const AUTRE: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 168, 1, 51));
++
++    #[test]
++    fn bloque_puis_double() {
++        let l = Limiteur::default();
++        let t = Instant::now();
++        for _ in 0..ESSAIS_LIBRES {
++            assert!(l.commencer_a(IP, t).is_ok());
++        }
++        assert_eq!(l.commencer_a(IP, t), Err(ATTENTE_DE_BASE));
++        assert!(l.commencer_a(AUTRE, t).is_ok());
++
++        let t = t + ATTENTE_DE_BASE;
++        assert!(l.commencer_a(IP, t).is_ok());
++        assert_eq!(l.commencer_a(IP, t), Err(ATTENTE_DE_BASE * 2));
++    }
++
++    #[test]
++    fn attente_plafonnee() {
++        let l = Limiteur::default();
++        let mut t = Instant::now();
++        for _ in 0..40 {
++            if let Err(attente) = l.commencer_a(IP, t) {
++                assert!(attente <= ATTENTE_MAX);
++                t += attente;
++            }
++        }
++    }
++
++    #[test]
++    fn reussite_remet_a_zero() {
++        let l = Limiteur::default();
++        let t = Instant::now();
++        for _ in 0..ESSAIS_LIBRES {
++            assert!(l.commencer_a(IP, t).is_ok());
++        }
++        l.reussi(IP);
++        assert!(l.commencer_a(IP, t).is_ok());
++    }
++}
+diff --git a/src/api/mod.rs b/src/api/mod.rs
+index a66a6a4..c06c639 100644
+--- a/src/api/mod.rs
++++ b/src/api/mod.rs
+@@ -33,7 +33,9 @@ pub(super) mod bindings_ext;
+ 
+ pub mod app;
+ pub mod auth;
++
+ pub mod host;
++mod limiteur;
+ pub mod role;
+ pub mod settings;
+ pub mod stream;
+diff --git a/src/main.rs b/src/main.rs
+index ae947bb..ffa5717 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -333,6 +333,25 @@ async fn no_cache_middleware(
+     let fut = next.call(req);
+     let mut res = fut.await?;
+ 
++    // SteamDuo : la page ne peut être ni encadrée par un autre site ni mal interprétée
++    for (nom, valeur) in [
++        ("x-content-type-options", "nosniff"),
++        ("x-frame-options", "DENY"),
++        ("referrer-policy", "no-referrer"),
++        ("cross-origin-resource-policy", "same-origin"),
++        (
++            "content-security-policy",
++            "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; \
++             img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; \
++             manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
++        ),
++    ] {
++        res.headers_mut().insert(
++            header::HeaderName::from_static(nom),
++            HeaderValue::from_static(valeur),
++        );
++    }
++
+     if is_image_endpoint {
+         return Ok(res);
+     }
