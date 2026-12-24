@@ -1,7 +1,7 @@
 # Étape 3 : clavier et trackpad reliés à la Deck
 
 L'iPhone pilote maintenant la vraie Deck, en HTTPS et avec une phrase de passe.
-L'image n'est pas encore affichée : regarde l'écran de la Deck pendant l'essai.
+L'image arrive avec l'[étape 4](04-image.md).
 
 ```mermaid
 flowchart LR
@@ -92,7 +92,7 @@ La Deck peut demander quel écran partager : choisis **eDP-1**.
 | « Sunshine n'est pas associé » | `steamduo.sh associer` |
 | « La liaison directe ne s'ouvre pas » | Pare-feu ou « isolation des clients » du Wi-Fi |
 | De mauvaises lettres | Réglages de KDE > Clavier : « Français » doit être actif |
-| Le curseur va sur un mauvais écran | Dis-le-moi, avec la sortie de `kscreen-doctor -o`. En attendant : Réglages > décoche « Rester sur l'écran diffusé » |
+| Le curseur va sur un mauvais écran | Dis-le-moi, avec la sortie de `kscreen-doctor -o`. En attendant : Réglages > désactive « Curseur limité à l'image » |
 | L'adresse de la Deck a changé | Réserve-la dans ta box, sinon relance `installer` depuis le dossier téléchargé, puis `certificat` |
 
 ## Ce qui est installé
@@ -106,6 +106,8 @@ Rien ne démarre tout seul : fermer Konsole arrête SteamDuo.
 | `installer` | Installe ou met à jour ; garde le compte et l'association |
 | `associer` | Relie SteamDuo à Sunshine |
 | `certificat` | Propose le certificat public à l'iPhone, le temps de la commande |
+| `ecrans` | Autorise les écrans à afficher (redémarre Sunshine) |
+| `diagnostic` | Cherche ce qui bloque, sans rien modifier |
 | `demarrer` | Lance SteamDuo ; `Ctrl+C` l'arrête |
 | `mot-de-passe` | Nouvelle phrase ; toutes les connexions sont coupées |
 | `desinstaller` | Supprime tout |
@@ -143,6 +145,7 @@ Puis :
 - limite des essais de connexion ;
 - HTTP/2 retiré, car la version de `h2` utilisée a une faille connue ;
 - bibliothèque `url` mise à jour ;
+- connexions gardées après un redémarrage, sous forme d'empreintes ;
 - en-têtes interdisant d'encadrer la page ou d'y charger du code extérieur.
 
 `serveur/construire.sh` refait la compilation. L'empreinte SHA-256 détecte un

@@ -1,13 +1,20 @@
-import { Clavier } from './clavier.js?v=6';
-import { Trackpad } from './trackpad.js?v=6';
-import { Liaison, Souris, Souci, dejaConnecte, seConnecter, seDeconnecter } from './liaison.js?v=6';
-import { touche } from './protocole.js?v=6';
+import { Clavier } from './clavier.js?v=7';
+import { Trackpad } from './trackpad.js?v=7';
+import { Liaison, Souris, Souci, dejaConnecte, seConnecter, seDeconnecter } from './liaison.js?v=7';
+import { touche, changerEcran } from './protocole.js?v=7';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '6';
+const VERSION = '7';
+const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const CLE_LIBRE = 'steamduo-curseur-libre';
 const ANCIENNE_CLE = 'steamduo-decalage-pli';
 const installee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+let pleineLargeur = true;
+try { pleineLargeur = localStorage.getItem(CLE_LARGEUR) !== 'non'; } catch { /* stockage refusé */ }
+let stats = null;
+const CLE_ECRAN = 'steamduo-ecran';
+let ecran = 1;
+try { ecran = Math.min(3, Math.max(1, Number(localStorage.getItem(CLE_ECRAN)) || 1)); } catch { /* stockage refusé */ }
 let pliChoisi = null, ignorerRotation = false, maxDoigts = 0;
 
 // ── Position du pli ─────────────────────────────────────────────
@@ -78,28 +85,26 @@ function disposer() {
   style.setProperty('--pli', `${pliActuel()}px`);
   const deTravers = innerWidth > innerHeight && matchMedia('(pointer: coarse)').matches;
   $('tourner').hidden = !deTravers || ignorerRotation;
+  $('haut').classList.toggle('pleine-largeur', pleineLargeur);
+  $('pleine-largeur').setAttribute('aria-checked', String(pleineLargeur));
   if (!$('reglages').hidden) mesurer();
 }
 
 function mesurer() {
   const p = pliActuel(), h = hauteurReelle();
-  const s = segments();
-  const t = $('clavier').getBoundingClientRect().width / 15;
   const valeurs = {
     'Version': VERSION,
     'Page': `${innerWidth} × ${innerHeight}`,
-    'Écran': `${screen.width} × ${screen.height}, densité ${devicePixelRatio}`,
     'Marges iOS': marges().join(' / '),
     'Hauteur réelle': String(h),
     'Pli': `${p} (${lirePli() == null ? 'automatique' : 'réglé à la main'})`,
-    'Moitiés': `${p} et ${h - p}`,
-    'Touche': `${t.toFixed(1)} de large`,
     'Liaison': liaison.reliee ? 'ouverte' : 'fermée',
+    'Image reçue': stats ? `${stats.largeur} × ${stats.hauteur}, ${stats.images} par seconde` : 'aucune',
+    'Attente': stats ? `réseau ${stats.reseau} ms, tampon ${stats.tampon} ms` : 'inconnue',
+    'Paquets perdus': stats ? String(stats.perdus) : 'inconnu',
     'Doigts en même temps': String(maxDoigts),
     'Ouverte depuis': installee ? 'l’écran d’accueil' : 'le navigateur',
     'Safari': navigator.userAgent.match(/Version\/([\d.]+)/)?.[1] ?? 'inconnu',
-    'Segments': s ? s.map((r) => `${r.width}×${r.height}`).join(' + ') : 'non disponible',
-    'Posture': navigator.devicePosture?.type ?? 'non disponible',
   };
   $('mesures').replaceChildren(...Object.entries(valeurs).flatMap(([k, v]) => {
     const dt = document.createElement('dt'), dd = document.createElement('dd');
@@ -108,10 +113,14 @@ function mesurer() {
   }));
 }
 
+let suivi = 0;
 function reglages(ouvert) {
   $('reglages').hidden = !ouvert;
   $('repere').hidden = !ouvert;
-  if (ouvert) mesurer();
+  clearInterval(suivi);
+  if (!ouvert) return;
+  const lire = async () => { stats = await liaison.mesures().catch(() => null); mesurer(); };
+  lire(); suivi = setInterval(lire, 1000);
 }
 
 // ── Assemblage ──────────────────────────────────────────────────
@@ -141,12 +150,66 @@ const trackpad = new Trackpad($('trackpad'),
 // Aucune touche ne doit rester enfoncée sur la Deck.
 const toutRelacher = () => { clavier.toutRelacher(); trackpad.toutRelacher(); };
 
+// ── Image de la Deck ────────────────────────────────────────────
+const video = $('video');
+let piste = null, attenteImage = 0, ecranRemis = false;
+
+/** L'accueil ne s'efface qu'une fois une vraie image à l'écran. */
+function imageVisible(oui) { $('haut').classList.toggle('en-image', oui); }
+function imageAbsente(delai) {
+  clearTimeout(attenteImage);
+  attenteImage = setTimeout(() => {
+    if (!liaison.reliee) return;
+    imageVisible(false);
+    montrer('L’image n’arrive pas', 'Le clavier et le trackpad marchent. Regarde si la Deck demande quel écran partager.', true);
+  }, delai);
+}
+function recevoirPiste(p) {
+  piste = p;
+  ecranRemis = false;
+  video.srcObject = new MediaStream([p]);
+  p.addEventListener('mute', () => { if (piste === p) imageAbsente(4000); });
+  p.addEventListener('unmute', () => { if (piste === p) guetter(); });
+  lire();
+}
+function guetter() {
+  const p = piste;
+  video.requestVideoFrameCallback(() => {
+    if (piste !== p || !p) return;
+    clearTimeout(attenteImage);
+    imageVisible(true);
+    // À chaque nouvelle liaison, Sunshine repart du premier écran : on remet le tien.
+    if (!ecranRemis) { ecranRemis = true; if (ecran > 1) diffuser(ecran); }
+  });
+}
+async function lire() {
+  guetter();
+  try { await video.play(); } catch (e) {
+    // iOS en économie d'énergie : la lecture attend un geste.
+    if (e.name === 'NotAllowedError') { clearTimeout(attenteImage); montrer('L’image attend ton accord', 'iOS bloque la lecture automatique, souvent en mode économie d’énergie.', true, 'Afficher l’image'); }
+  }
+}
+function oublierImage() {
+  clearTimeout(attenteImage);
+  piste = null; stats = null; video.srcObject = null; imageVisible(false);
+}
+
+// L'écran de l'iPhone reste allumé quand on regarde sans toucher.
+let veille = null;
+async function garderAllume(oui) {
+  try {
+    if (oui && !veille) veille = await navigator.wakeLock?.request('screen');
+    else if (!oui) { await veille?.release(); veille = null; }
+  } catch { veille = null; }
+}
+
 // ── Liaison avec la Deck ────────────────────────────────────────
-function montrer(titre, detail, reessayer = false) {
+function montrer(titre, detail, reessayer = false, bouton = 'Réessayer') {
   $('connexion').hidden = true;
   $('liaison').hidden = false;
   $('titre').textContent = titre;
   $('detail').textContent = detail;
+  $('relier').textContent = bouton;
   $('relier').hidden = !reessayer;
   $('trace').hidden = true;
 }
@@ -161,19 +224,36 @@ const liaison = new Liaison((etat, raison, connexionRequise) => {
   else if (etat === 'reliee') {
     // État neuf : on oublie ce qui a été enfoncé avant l'ouverture.
     toutRelacher(); souris.recentrer();
-    montrer('Relié à la Deck', 'Tape et regarde l’écran de la Deck. Son image s’affichera ici à l’étape 4.');
+    essais = 0;
+    montrer('Relié à la Deck', 'L’image arrive.');
+    imageAbsente(8000);
+    garderAllume(true);
   } else {
-    toutRelacher();
-    if (connexionRequise) demanderPhrase(raison); else montrer('Pas de liaison', raison, true);
+    toutRelacher(); oublierImage(); garderAllume(false);
+    if (connexionRequise) demanderPhrase(raison); else echec(raison);
   }
-});
+}, recevoirPiste);
+
+// Une coupure brève (Wi-Fi, Sunshine qui se relance) se répare toute seule.
+const DELAIS = [2, 4, 8];
+let essais = 0, minuteur = 0;
+function echec(raison) {
+  montrer('Pas de liaison', raison, true);
+  if (essais >= DELAIS.length || document.hidden) return;
+  const s = DELAIS[essais++];
+  $('detail').textContent = `${raison} Nouvel essai dans ${s} secondes.`;
+  clearTimeout(minuteur);
+  minuteur = setTimeout(demarrer, s * 1000);
+}
 
 async function demarrer() {
+  clearTimeout(minuteur);
+  oublierImage();
   montrer('Liaison en cours', 'SteamDuo cherche la Deck.');
   try {
     if (await dejaConnecte()) await liaison.ouvrir(); else demanderPhrase();
   } catch (e) {
-    montrer('Pas de liaison', e instanceof Souci ? e.message : `Erreur inattendue : ${e.message}`, true);
+    echec(e instanceof Souci ? e.message : `Erreur inattendue : ${e.message}`);
   }
 }
 
@@ -188,9 +268,13 @@ $('connexion').addEventListener('submit', async (e) => {
   } catch (err) { demanderPhrase(err.message); }
   b.disabled = false;
 });
-$('relier').addEventListener('click', demarrer);
+$('relier').addEventListener('click', () => {
+  if (liaison.reliee && video.srcObject && video.paused) { montrer('Relié à la Deck', 'L’image arrive.'); imageAbsente(8000); lire(); return; }
+  essais = 0; demarrer();
+});
 $('deconnecter').addEventListener('click', async () => {
-  toutRelacher(); liaison.fermer(); reglages(false);
+  clearTimeout(minuteur);
+  toutRelacher(); liaison.fermer(); oublierImage(); garderAllume(false); reglages(false);
   await seDeconnecter();
   demanderPhrase();
 });
@@ -199,9 +283,9 @@ $('deconnecter').addEventListener('click', async () => {
 let endormie = false;
 function endormir() {
   toutRelacher();
-  if (!$('liaison').hidden) { endormie = true; liaison.fermer(); }
+  if (!$('liaison').hidden) { endormie = true; clearTimeout(minuteur); liaison.fermer(); oublierImage(); garderAllume(false); }
 }
-function reveiller() { if (endormie) { endormie = false; demarrer(); } }
+function reveiller() { if (endormie) { endormie = false; essais = 0; demarrer(); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) endormir(); else reveiller(); });
 addEventListener('pagehide', endormir);
 addEventListener('pageshow', reveiller);
@@ -209,8 +293,8 @@ addEventListener('blur', toutRelacher);
 
 // Empêche loupe, sélection, zoom et menu contextuel d'iOS.
 $('bas').addEventListener('touchstart', (e) => {
-  // Sauf Réglages : bloquer touchstart supprimerait aussi son « click ».
-  if (!e.target.closest('#ouvrir-reglages')) e.preventDefault();
+  // Sauf Écran et Réglages : bloquer touchstart supprimerait aussi son « click ».
+  if (!e.target.closest('#acces')) e.preventDefault();
 }, { passive: false });
 document.addEventListener('touchmove', (e) => {
   if (!e.target.closest?.('#reglages')) e.preventDefault();
@@ -226,7 +310,7 @@ addEventListener('pointerdown', (e) => {
 }, true);
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => doigts.delete(e.pointerId), true);
 
-$('ouvrir-reglages').addEventListener('click', () => reglages(true));
+$('ouvrir-reglages').addEventListener('click', () => { choixEcran(false); reglages(true); });
 $('fermer-reglages').addEventListener('click', () => reglages(false));
 $('ignorer-rotation').addEventListener('click', () => { ignorerRotation = true; disposer(); });
 for (const b of document.querySelectorAll('[data-pas]')) b.addEventListener('click', () => {
@@ -234,6 +318,30 @@ for (const b of document.querySelectorAll('[data-pas]')) b.addEventListener('cli
   choisirPli(pas ? pliActuel() + pas : null);
 });
 
+$('pleine-largeur').addEventListener('click', () => {
+  pleineLargeur = !pleineLargeur;
+  try { localStorage.setItem(CLE_LARGEUR, pleineLargeur ? 'oui' : 'non'); } catch { /* stockage refusé */ }
+  disposer();
+});
+function choixEcran(ouvert) {
+  $('choix-ecran').hidden = !ouvert;
+  $('ouvrir-ecrans').setAttribute('aria-expanded', String(ouvert));
+}
+function marquerEcran() {
+  for (const b of document.querySelectorAll('[data-ecran]')) b.setAttribute('aria-pressed', String(Number(b.dataset.ecran) === ecran));
+}
+function diffuser(n) {
+  toutRelacher();   // le raccourci de Sunshine exige exactement Ctrl + Alt + Maj
+  for (const p of changerEcran(n)) liaison.envoyer(p);
+}
+// La barre reste ouverte : on peut essayer les écrans l'un après l'autre.
+for (const b of document.querySelectorAll('[data-ecran]')) b.addEventListener('click', () => {
+  ecran = Number(b.dataset.ecran);
+  try { localStorage.setItem(CLE_ECRAN, String(ecran)); } catch { /* stockage refusé */ }
+  marquerEcran(); diffuser(ecran);
+});
+$('ouvrir-ecrans').addEventListener('click', () => choixEcran($('choix-ecran').hidden));
+marquerEcran();
 $('limiter').addEventListener('click', () => {
   souris.libre = !souris.libre;
   try { localStorage.setItem(CLE_LIBRE, souris.libre ? 'oui' : 'non'); } catch { /* stockage refusé */ }

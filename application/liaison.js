@@ -1,4 +1,4 @@
-import * as P from './protocole.js?v=6';
+import * as P from './protocole.js?v=7';
 
 const API = 'api';
 
@@ -75,7 +75,7 @@ export class Liaison {
 
   get reliee() { return this.#canal?.readyState === 'open'; }
 
-  async ouvrir({ largeur = 1280, hauteur = 800, images = 60, debit = 8000 } = {}) {
+  async ouvrir({ largeur = 1280, hauteur = 800, images = 60, debit = 15000 } = {}) {
     this.fermer();
     const numero = ++this.#numero;
     const perime = () => numero !== this.#numero;
@@ -88,7 +88,14 @@ export class Liaison {
       pair.addTransceiver('video', { direction: 'recvonly' });
       pair.addTransceiver('audio', { direction: 'recvonly' });
       pair.createDataChannel('dummy');       // sans lui, l'offre n'aurait pas de canal de données
-      pair.addEventListener('track', (e) => { if (!perime()) this.surPiste(e.track); });
+      pair.addEventListener('track', ({ track, receiver }) => {
+        if (perime() || track.kind !== 'video') return;     // le son reste sur la Deck
+        // Afficher chaque image dès son arrivée, sans réserve.
+        receiver.jitterBufferTarget = 0;
+        if ('playoutDelayHint' in receiver) receiver.playoutDelayHint = 0;
+        track.contentHint = 'detail';
+        this.surPiste(track);
+      });
       pair.addEventListener('datachannel', ({ channel }) => {
         if (channel.label !== 'moonlight.control') return;
         channel.binaryType = 'arraybuffer';
@@ -107,22 +114,23 @@ export class Liaison {
       await pair.setLocalDescription(await pair.createOffer());
       const options = {
         'app-id': app, 'mode': `${largeur}x${hauteur}x${images}`, 'bitrate': debit,
-        'hdr': 0, 'local-audio-play-mode': 1, 'host-id': machine,
+        // 1 = H.264 8 bits : décodé par la puce de l'iPhone, encodé par celle de la Deck.
+        'preferred-codec': 1, 'hdr': 0, 'local-audio-play-mode': 1, 'host-id': machine,
       };
       // Attributs de session : après l'en-tête, avant le premier média.
       const sdp = pair.localDescription.sdp.replace(/\r\nm=/,
         `\r\n${Object.entries(options).map(([k, v]) => `a=x-moonlight-${k}:${v}`).join('\r\n')}\r\nm=`);
-      const r = await appeler(`${API}/host/stream/webrtc`, { methode: 'POST', corps: sdp, type: 'application/sdp', delai: 30000 });
+      const r = await appeler(`${API}/host/stream/webrtc`, { methode: 'POST', corps: sdp, type: 'application/sdp', delai: 60000 });
       if (perime()) {
         const oubliee = r.headers.get('Location');
         if (oubliee) appeler(oubliee, { methode: 'DELETE' }).catch(() => {});
         return;
       }
-      if (!r.ok) throw new Souci('Sunshine a refusé d’ouvrir le bureau. Ferme les autres sessions Moonlight, puis réessaie.');
+      if (!r.ok) throw new Souci(`Sunshine a refusé d’ouvrir le bureau. Regarde si la Deck demande quel écran partager, et ferme les autres sessions Moonlight. (code ${r.status})`);
       this.#adresse = r.headers.get('Location');
       await pair.setRemoteDescription({ type: 'answer', sdp: await r.text() });
       this.#envoyerCandidats(candidats);
-      setTimeout(() => { if (!perime() && !this.reliee) this.#couper('La Deck répond, mais la liaison directe ne s’ouvre pas.'); }, 15000);
+      setTimeout(() => { if (!perime() && !this.reliee) this.#couper('La Deck répond, mais la liaison directe ne s’ouvre pas (UDP 47800 à 47809).'); }, 15000);
     } catch (e) {
       if (!perime()) this.#couper(e instanceof Souci ? e.message : `Erreur inattendue : ${e.message}`, e.connexionRequise);
     }
@@ -143,6 +151,20 @@ export class Liaison {
     this.#pair?.close();
     this.#pair = this.#canal = this.#adresse = null;
     if (adresse) appeler(adresse, { methode: 'DELETE', keepalive: true }).catch(() => {});
+  }
+
+  /** Ce que l'iPhone reçoit vraiment, pour les Réglages. */
+  async mesures() {
+    const stats = await this.#pair?.getStats();
+    if (!stats) return null;
+    const liste = [...stats.values()];
+    const v = liste.find((s) => s.type === 'inbound-rtp' && s.kind === 'video');
+    const voie = liste.find((s) => s.type === 'candidate-pair' && s.nominated && s.state === 'succeeded');
+    return v && {
+      largeur: v.frameWidth ?? 0, hauteur: v.frameHeight ?? 0, images: Math.round(v.framesPerSecond ?? 0),
+      perdus: v.packetsLost ?? 0, reseau: Math.round((voie?.currentRoundTripTime ?? 0) * 1000),
+      tampon: v.jitterBufferEmittedCount ? Math.round(v.jitterBufferDelay / v.jitterBufferEmittedCount * 1000) : 0,
+    };
   }
 
   envoyer(paquet) {

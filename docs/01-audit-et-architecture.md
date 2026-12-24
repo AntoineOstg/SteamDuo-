@@ -99,7 +99,8 @@ jeton (Sunshine > Troubleshooting > Reset XDG Portal Capture), puis choisir
 l'écran dans la fenêtre de KDE.
 
 **Choix retenu : `eDP-1`**, 1280 × 800. C'est l'écran déjà mémorisé, il n'y a donc
-rien à réinitialiser. À vérifier à l'étape 4, car ce journal date du 5 décembre.
+rien à réinitialiser. Depuis l'étape 4, on peut en autoriser plusieurs et passer de
+l'un à l'autre : voir [04-image.md](04-image.md).
 
 ### Trackpad et plusieurs écrans
 

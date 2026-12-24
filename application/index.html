@@ -13,11 +13,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/icone-180.png">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <main id="coque">
   <section id="haut" aria-label="Écran de la Deck">
+    <video id="video" autoplay muted playsinline disablepictureinpicture aria-label="Image de la Deck"></video>
+    <div id="choix-ecran" role="group" aria-label="Écran à afficher" hidden>
+      <button type="button" data-ecran="1">Écran 1</button>
+      <button type="button" data-ecran="2">Écran 2</button>
+      <button type="button" data-ecran="3">Écran 3</button>
+      <p>Rien ne change ? Autorise tes écrans avec « steamduo.sh ecrans » sur la Deck.</p>
+    </div>
     <div id="accueil">
       <form id="connexion" hidden>
         <h1>Ouvre ta Deck</h1>
@@ -47,7 +54,10 @@
       <div id="trackpad" role="application" aria-label="Trackpad"></div>
       <div id="cote-droit">
         <button id="clic-droit" class="clic" type="button">Clic droit</button>
-        <button id="ouvrir-reglages" type="button">Réglages</button>
+        <div id="acces">
+          <button id="ouvrir-ecrans" type="button" aria-expanded="false" aria-controls="choix-ecran">Écran</button>
+          <button id="ouvrir-reglages" type="button">Réglages</button>
+        </div>
       </div>
     </div>
   </section>
@@ -57,17 +67,18 @@
 <aside id="reglages" hidden aria-label="Réglages">
   <div class="regle-charniere">
     <h2>Pli de l'écran</h2>
-    <p>Glisse le trait safran sur la charnière, puis affine ici.</p>
     <div class="boutons">
       <button type="button" data-pas="-1">Monter</button>
       <button type="button" data-pas="1">Descendre</button>
       <button type="button" data-pas="0">Automatique</button>
     </div>
-    <h2>Trackpad</h2>
-    <button id="limiter" class="bascule" type="button" role="switch" aria-checked="true">
-      <span>Rester sur l’écran diffusé</span><i aria-hidden="true"></i>
+    <h2>Image de la Deck</h2>
+    <button id="pleine-largeur" class="bascule" type="button" role="switch" aria-checked="true">
+      <span>Toute la largeur</span><i aria-hidden="true"></i>
     </button>
-    <p>Désactive pour promener le curseur sur tous tes écrans.</p>
+    <button id="limiter" class="bascule" type="button" role="switch" aria-checked="true">
+      <span>Curseur limité à l’image</span><i aria-hidden="true"></i>
+    </button>
     <button id="deconnecter" type="button">Se déconnecter</button>
   </div>
   <dl id="mesures"></dl>
@@ -81,6 +92,6 @@
     <button type="button" id="ignorer-rotation">Continuer dans ce sens</button>
   </div>
 </div>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>

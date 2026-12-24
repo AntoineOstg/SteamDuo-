@@ -468,6 +468,232 @@ index a66a6a4..c06c639 100644
  pub mod role;
  pub mod settings;
  pub mod stream;
+diff --git a/src/app/auth.rs b/src/app/auth.rs
+index 2e64fbc..6765799 100644
+--- a/src/app/auth.rs
++++ b/src/app/auth.rs
+@@ -28,6 +28,12 @@ impl SessionToken {
+         Ok(Self(bytes))
+     }
+ 
++    /// SteamDuo : seule cette empreinte est gardée ou écrite sur le disque.
++    pub fn empreinte(&self) -> [u8; 32] {
++        use sha2::{Digest, Sha256};
++        Sha256::digest(self.0).into()
++    }
++
+     pub fn encode<'a>(&self, bytes: &'a mut [u8; SESSION_TOKEN_SIZE * 2]) -> &'a str {
+         hex::encode_to_slice(self.0.as_slice(), bytes).expect("failed to hex encode bytes");
+ 
+diff --git a/src/app/storage/json/mod.rs b/src/app/storage/json/mod.rs
+index 47f96ba..2e143b0 100644
+--- a/src/app/storage/json/mod.rs
++++ b/src/app/storage/json/mod.rs
+@@ -3,7 +3,7 @@ use std::{
+     io::ErrorKind,
+     path::PathBuf,
+     sync::Arc,
+-    time::{Duration, Instant},
++    time::{Duration, SystemTime, UNIX_EPOCH},
+ };
+ 
+ use anyhow::anyhow;
+@@ -37,7 +37,7 @@ use crate::{
+             StorageUserAdd, StorageUserModify,
+             json::versions::{
+                 Json, V2, V2Host, V2HostCache, V2HostPairInfo, V2UserPassword, V3, V3Role,
+-                V3RolePermissions, V3RoleType, V3User, migrate_to_latest,
++                V3RolePermissions, V3RoleType, V3Session, V3User, migrate_to_latest,
+             },
+         },
+         user::{RoleType, UserId},
+@@ -56,7 +56,8 @@ pub struct JsonStorage {
+     users: RwLock<HashMap<u32, RwLock<V3User>>>,
+     hosts: RwLock<HashMap<u32, RwLock<V2Host>>>,
+     roles: RwLock<HashMap<u32, RwLock<V3Role>>>,
+-    sessions: RwLock<HashMap<SessionToken, Session>>,
++    /// SteamDuo : clé = empreinte SHA-256 du jeton, jamais le jeton
++    sessions: RwLock<HashMap<[u8; 32], Session>>,
+     default_role_id: RwLock<Option<u32>>,
+     default_user_id: RwLock<Option<u32>>,
+ }
+@@ -68,11 +69,17 @@ impl Drop for JsonStorage {
+ }
+ 
+ struct Session {
+-    created_at: Instant,
++    created_at: SystemTime,
+     expiration: Duration,
+     user_id: u32,
+ }
+ 
++impl Session {
++    fn expiree(&self) -> bool {
++        self.created_at.elapsed().unwrap_or_default() >= self.expiration
++    }
++}
++
+ impl JsonStorage {
+     pub async fn load(
+         file: PathBuf,
+@@ -99,12 +106,7 @@ impl JsonStorage {
+ 
+                 let mut sessions = this.sessions.write().await;
+ 
+-                let now = Instant::now();
+-                sessions.retain(|_, session| {
+-                    let current_session_length = now - session.created_at;
+-
+-                    current_session_length < session.expiration
+-                });
++                sessions.retain(|_, session| !session.expiree());
+             }
+         });
+ 
+@@ -195,6 +197,22 @@ impl JsonStorage {
+                 .collect();
+             *default_role_id = data.default_role_id;
+             *default_user_id = data.default_user_id;
++
++            let mut sessions = self.sessions.write().await;
++            for (empreinte, session) in data.sessions {
++                let mut cle = [0; 32];
++                if hex::decode_to_slice(&empreinte, &mut cle).is_err() {
++                    continue;
++                }
++                let session = Session {
++                    created_at: UNIX_EPOCH + Duration::from_secs(session.created_at),
++                    expiration: Duration::from_secs(session.expiration),
++                    user_id: session.user_id,
++                };
++                if !session.expiree() {
++                    sessions.insert(cle, session);
++                }
++            }
+         }
+ 
+         Ok(())
+@@ -228,7 +246,30 @@ impl JsonStorage {
+                 roles_json.insert(*key, (*value).clone());
+             }
+ 
++            let sessions_json = self
++                .sessions
++                .read()
++                .await
++                .iter()
++                .filter(|(_, session)| !session.expiree())
++                .map(|(empreinte, session)| {
++                    let created_at = session
++                        .created_at
++                        .duration_since(UNIX_EPOCH)
++                        .unwrap_or_default();
++                    (
++                        hex::encode(empreinte),
++                        V3Session {
++                            created_at: created_at.as_secs(),
++                            expiration: session.expiration.as_secs(),
++                            user_id: session.user_id,
++                        },
++                    )
++                })
++                .collect();
++
+             Json::V3(V3 {
++                sessions: sessions_json,
+                 users: users_json,
+                 hosts: hosts_json,
+                 roles: roles_json,
+@@ -710,7 +751,7 @@ impl Storage for JsonStorage {
+ 
+             loop {
+                 token = SessionToken::new()?;
+-                if !sessions.contains_key(&token) {
++                if !sessions.contains_key(&token.empreinte()) {
+                     break;
+                 }
+             }
+@@ -719,20 +760,24 @@ impl Storage for JsonStorage {
+         let mut sessions = self.sessions.write().await;
+ 
+         sessions.insert(
+-            token,
++            token.empreinte(),
+             Session {
+-                created_at: Instant::now(),
++                created_at: SystemTime::now(),
+                 expiration,
+                 user_id: user_id.0,
+             },
+         );
++        drop(sessions);
++        self.force_write();
+ 
+         Ok(token)
+     }
+     async fn remove_session_token(&self, session: SessionToken) -> Result<(), AppError> {
+         let mut sessions = self.sessions.write().await;
+ 
+-        sessions.remove(&session);
++        sessions.remove(&session.empreinte());
++        drop(sessions);
++        self.force_write();
+ 
+         Ok(())
+     }
+@@ -740,6 +785,8 @@ impl Storage for JsonStorage {
+         let mut sessions = self.sessions.write().await;
+ 
+         sessions.retain(|_, session| UserId(session.user_id) != user_id);
++        drop(sessions);
++        self.force_write();
+ 
+         Ok(())
+     }
+@@ -750,12 +797,12 @@ impl Storage for JsonStorage {
+         let sessions = self.sessions.read().await;
+ 
+         let session = sessions
+-            .get(&session)
++            .get(&session.empreinte())
+             .ok_or(AppError::SessionTokenNotFound)?;
+ 
+         // The sweep in `load` only runs every `session_expiration_check_interval`, so an expired
+         // session can still be in the map. Reject it here as well, with the sweep's rule.
+-        if session.created_at.elapsed() >= session.expiration {
++        if session.expiree() {
+             return Err(AppError::SessionTokenNotFound);
+         }
+ 
+diff --git a/src/app/storage/json/versions.rs b/src/app/storage/json/versions.rs
+index 51d5992..b8ee1ff 100644
+--- a/src/app/storage/json/versions.rs
++++ b/src/app/storage/json/versions.rs
+@@ -197,6 +197,7 @@ fn migrate_v2_to_v3(old: V2) -> V3 {
+         roles,
+         default_role_id: None,
+         default_user_id: None,
++        sessions: Default::default(),
+     }
+ }
+ 
+@@ -214,6 +215,16 @@ pub struct V3 {
+     pub default_role_id: Option<u32>,
+     #[serde(default)]
+     pub default_user_id: Option<u32>,
++    /// SteamDuo : connexions en cours, par empreinte SHA-256 du jeton.
++    #[serde(default)]
++    pub sessions: HashMap<String, V3Session>,
++}
++
++#[derive(Debug, Clone, Serialize, Deserialize)]
++pub struct V3Session {
++    pub created_at: u64,
++    pub expiration: u64,
++    pub user_id: u32,
+ }
+ 
+ #[derive(Debug, Clone, Serialize, Deserialize)]
 diff --git a/src/main.rs b/src/main.rs
 index ae947bb..ffa5717 100644
 --- a/src/main.rs

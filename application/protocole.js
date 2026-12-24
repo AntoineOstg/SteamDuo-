@@ -42,3 +42,11 @@ export const VK = {
 for (let i = 0; i < 26; i++) VK[`Key${String.fromCharCode(65 + i)}`] = 0x41 + i;
 for (let i = 0; i < 10; i++) VK[`Digit${i}`] = 0x30 + i;
 for (let i = 1; i <= 12; i++) VK[`F${i}`] = 0x6f + i;
+
+/** Ctrl + Alt + Maj + F1…F12 : raccourci interne de Sunshine, jamais transmis à KDE.
+ *  Il passe à l'écran n° i parmi ceux que le portail de KDE a autorisés. */
+export const changerEcran = (i) => {
+  const mods = ['ControlLeft', 'AltLeft', 'ShiftLeft'];
+  return [...mods.map((c) => touche(c, true)), touche(`F${i}`, true), touche(`F${i}`, false),
+    ...mods.reverse().map((c) => touche(c, false))];
+};

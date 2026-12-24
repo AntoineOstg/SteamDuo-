@@ -55,7 +55,7 @@ config = {
         "forwarded_header": None,
     },
     "moonlight": {"default_http_port": 47989, "pair_device_name": "SteamDuo"},
-    "log": {"level_filter": "WARN", "file_path": None},
+    "log": {"level_filter": "WARN", "file_path": f"{d}/serveur.log" if https else None},
 }
 with open(fichier + ".tmp", "w") as f:
     json.dump(config, f, indent=2)
@@ -222,6 +222,66 @@ demarrer() {
   wait "$SERVEUR_PID"
 }
 
+diagnostic() {
+  installe
+  local ip info code; ip=$(cat "$DONNEES/adresse")
+  bon() { printf '  \033[32mOK\033[0m   %s\n' "$*"; }
+  pas() { printf '  \033[31mNON\033[0m  %s\n' "$*"; }
+  titre 'SteamDuo'
+  [[ $(adresse_locale) == "$ip" ]] && bon "adresse $ip" || pas "l'adresse de la Deck n'est plus $ip : relance « installer », puis « certificat »"
+  openssl verify -CAfile "$DONNEES/steamduo-autorite.crt" "$DONNEES/serveur.crt" >/dev/null 2>&1 && bon 'certificat valide' || pas 'certificat expiré : supprime serveur.crt, relance « installer », puis « certificat »'
+  if port_libre "$ip" "$PORT"; then pas 'SteamDuo ne tourne pas : lance « demarrer » et garde sa fenêtre ouverte'
+  else
+    code=$(curl -s -m 5 --noproxy '*' --cacert "$DONNEES/steamduo-autorite.crt" -o /dev/null -w '%{http_code}' "https://$ip:$PORT/" || true)
+    [[ $code == 200 ]] && bon 'SteamDuo tourne et répond en HTTPS' || pas "SteamDuo répond mal (code $code)"
+  fi
+  titre 'Sunshine'
+  info=$(curl -s -m 5 --noproxy '*' http://127.0.0.1:47989/serverinfo || true)
+  if [[ $info == *'<hostname>'* ]]; then bon "Sunshine tourne ($(sed -n 's/.*<state>\([A-Z_]*\)<.*/\1/p' <<< "$info" | tail -1))"
+  else pas 'Sunshine ne tourne pas : ouvre-le'; fi
+  grep -q '"pair_info": *{' "$DONNEES/data.json" 2>/dev/null && bon 'association enregistrée' || pas 'pas associé : lance « associer »'
+  titre 'Pare-feu'
+  local f vu=''; for f in firewalld ufw nftables iptables; do
+    if systemctl is-active --quiet "$f" 2>/dev/null; then vu=1; dire "  « $f » est actif : il peut bloquer TCP $PORT ou UDP $UDP_MIN-$UDP_MAX"; fi
+  done
+  [[ -n $vu ]] || dire '  aucun pare-feu connu actif'
+  titre 'Derniers messages de SteamDuo'
+  { grep -v 'rtc_mdns\|rtpmap\|rtc_dtls::config\|rtc_sctp::endpoint\|unhandled STUN\|discard success\|failed to send video packet' "$DONNEES/serveur.log" 2>/dev/null || true; } | tail -12 | cut -c1-240
+  titre 'Dernières alertes de Sunshine'
+  { grep -aE ']: (Error|Fatal|Warning):' "$HOME/.var/app/dev.lizardbyte.app.Sunshine/config/sunshine/sunshine.log" 2>/dev/null || true; } | tail -12 | cut -c1-240
+}
+
+# KDE retient les écrans autorisés grâce à un jeton gardé par Sunshine.
+# On le met de côté et on relance Sunshine : KDE repose alors la question.
+ecrans() {
+  local app=dev.lizardbyte.app.Sunshine jeton rep service=''
+  jeton="$HOME/.var/app/$app/config/sunshine/portal_token"
+  command -v flatpak >/dev/null || erreur 'flatpak est introuvable.'
+  flatpak info "$app" >/dev/null 2>&1 || erreur "Sunshine (Flatpak) n'est pas installé."
+  dire 'KDE va te demander quels écrans partager. Coche tous ceux que tu veux voir'
+  dire "sur l'iPhone. Un écran non coché reste invisible."
+  dire "Sunshine va redémarrer : l'iPhone sera coupé un instant."
+  read -rp 'Continuer ? [o/N] ' rep
+  [[ $rep == [oO] ]] || { dire 'Rien de changé.'; return; }
+  systemctl --user is-active --quiet "app-$app.service" 2>/dev/null && service=1
+  if [[ -n $service ]]; then systemctl --user stop "app-$app.service"; else flatpak kill "$app" 2>/dev/null || true; fi
+  sleep 2
+  [[ ! -f $jeton ]] || mv -f -- "$jeton" "$jeton.avant"
+  if [[ -n $service ]]; then systemctl --user start "app-$app.service"
+  else setsid flatpak run "$app" >/dev/null 2>&1 < /dev/null & fi
+  dire 'Réponds à la fenêtre de KDE (deux minutes maximum)...'
+  local i; for ((i = 0; i < ${STEAMDUO_ATTENTE:-120}; i++)); do
+    if [[ -s $jeton ]]; then
+      rm -f -- "$jeton.avant"
+      dire "C'est retenu. Sur l'iPhone : touche « Écran », puis 1, 2 ou 3."
+      return
+    fi
+    sleep 1
+  done
+  [[ ! -f $jeton.avant ]] || mv -f -- "$jeton.avant" "$jeton"
+  erreur "aucun choix reçu : l'ancien est remis. Redémarre Sunshine, ou relance « ecrans »."
+}
+
 mot_de_passe() {
   installe
   local ip; ip=$(cat "$DONNEES/adresse")
@@ -247,7 +307,7 @@ desinstaller() {
 }
 
 case ${1:-} in
-  installer|associer|certificat|demarrer|desinstaller) "$1" ;;
+  installer|associer|certificat|demarrer|diagnostic|ecrans|desinstaller) "$1" ;;
   mot-de-passe) mot_de_passe ;;
-  *) dire 'Usage : steamduo.sh installer | associer | certificat | demarrer | mot-de-passe | desinstaller'; exit 2 ;;
+  *) dire 'Usage : steamduo.sh installer | associer | certificat | demarrer | ecrans | diagnostic | mot-de-passe | desinstaller'; exit 2 ;;
 esac
