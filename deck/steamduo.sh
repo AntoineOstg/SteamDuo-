@@ -262,7 +262,7 @@ ecrans() {
   dossier="$HOME/.var/app/$app/config/sunshine"
   jetons() { find "$dossier" -maxdepth 1 -type f -name 'portal_token*' ! -name '*.avant' -size +0 2>/dev/null; }
   command -v flatpak >/dev/null || erreur 'flatpak est introuvable.'
-  flatpak info "$app" >/dev/null 2>&1 || erreur "Sunshine (Flatpak) n'est pas installé."
+  flatpak list --app --columns=application | grep -qx "$app" || erreur "Sunshine (Flatpak) n'est pas installé."
   dire 'KDE va te demander quels écrans partager. Coche tous ceux que tu veux voir'
   dire "sur l'iPhone. Un écran non coché reste invisible."
   dire "Si Sunshine se bloque en changeant d'écran, n'en coche qu'un seul."

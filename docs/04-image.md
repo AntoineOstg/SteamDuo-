@@ -93,6 +93,32 @@ bascule plus jamais tout seul.
 alors sans bascule. Pour en changer, relance `ecrans`. Le défaut peut encore,
 plus rarement, toucher une simple ouverture : rouvre alors Sunshine.
 
+### Essayer la préversion corrigée de Sunshine
+
+La version 2026.1222.190142 contient la correction. C'est une **version de test** ;
+elle s'installe à côté de la version stable, sans `sudo` :
+
+```bash
+~/steamduo-telechargement/deck/sunshine-preversion.sh installer
+```
+
+Le script vérifie l'empreinte du fichier, copie la configuration de Sunshine et
+impose le portail de KDE (`capture = portal`). Sans ce réglage, cette version
+essaierait d'abord un accès direct à l'écran, sans passer par ta liste.
+
+L'icône Sunshine du menu ouvre alors la préversion. Pour revenir en arrière :
+
+```bash
+~/steamduo-telechargement/deck/sunshine-preversion.sh retirer
+```
+
+La configuration d'avant est remise. Celle de l'essai reste à côté, dans un dossier
+`sunshine.essai-…` que tu peux supprimer. Garde `~/steamduo-telechargement` pendant
+l'essai. Si tu désinstalles SteamDuo, lance d'abord `retirer`.
+
+Testé avec le vrai paquet et Flatpak : installation, fichier altéré refusé, retour en
+arrière. **Non testé** : le démarrage de cette version, faute de Steam Deck et de KDE.
+
 ## Clavier seul
 
 Tourne l'iPhone en paysage : le clavier et le trackpad prennent tout l'écran, pour
