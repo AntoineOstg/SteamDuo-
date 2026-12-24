@@ -33,9 +33,9 @@ function calculerPli() {
   const hEcran = h >= l ? cotes[1] : cotes[0];
   const manque = hEcran - h;
   if (installee && manque >= 0 && manque < 120) {
-    // Si la page commence sous la barre d'état, on retire cette hauteur.
-    const haut = marges()[0] > 0 ? 0 : manque;
-    return { pli: hEcran / 2 - haut, source: 'milieu de l’écran' };
+    // En « black-translucent », la page commence tout en haut de l'écran :
+    // s'il manque de la hauteur, c'est en bas. Le pli reste au vrai milieu.
+    return { pli: hEcran / 2, source: 'milieu de l’écran' };
   }
   return { pli: h / 2, source: 'milieu de la page' };
 }
@@ -56,6 +56,7 @@ function mesurer() {
   const s = segments();
   const t = $('clavier').getBoundingClientRect().width / 15;
   const valeurs = {
+    'Version': '2',
     'Page': `${innerWidth} × ${innerHeight}`,
     'Écran': `${screen.width} × ${screen.height}, densité ${devicePixelRatio}`,
     'Marges iOS': marges().join(' / '),
@@ -125,7 +126,10 @@ addEventListener('pagehide', toutRelacher);
 addEventListener('blur', toutRelacher);
 
 // Empêche loupe, sélection, zoom et menu contextuel d'iOS.
-$('bas').addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+$('bas').addEventListener('touchstart', (e) => {
+  // Sauf Réglages : bloquer touchstart supprimerait aussi son « click ».
+  if (!e.target.closest('#ouvrir-reglages')) e.preventDefault();
+}, { passive: false });
 document.addEventListener('touchmove', (e) => {
   if (!e.target.closest?.('#reglages')) e.preventDefault();
 }, { passive: false });
@@ -148,6 +152,24 @@ for (const b of document.querySelectorAll('[data-pas]')) b.addEventListener('cli
   decalage = pas ? decalage + pas : 0;
   try { localStorage.setItem(CLE, String(decalage)); } catch { /* stockage refusé */ }
   disposer();
+});
+
+// Le trait suit le doigt ; la position est gardée sur l'appareil.
+let prise = null;
+$('repere').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  try { $('repere').setPointerCapture(e.pointerId); } catch { /* déjà levé */ }
+  prise = { id: e.pointerId, y: e.clientY, depart: decalage };
+});
+$('repere').addEventListener('pointermove', (e) => {
+  if (prise?.id !== e.pointerId) return;
+  decalage = Math.round(prise.depart + e.clientY - prise.y);
+  disposer();
+});
+for (const t of ['pointerup', 'pointercancel']) $('repere').addEventListener(t, (e) => {
+  if (prise?.id !== e.pointerId) return;
+  prise = null;
+  try { localStorage.setItem(CLE, String(decalage)); } catch { /* stockage refusé */ }
 });
 
 addEventListener('resize', disposer);

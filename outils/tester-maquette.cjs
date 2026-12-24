@@ -4,7 +4,7 @@
 const {chromium}=require('playwright');const fs=require('fs');const S=(process.argv[2]||require('os').tmpdir())+'/';
 (async()=>{const b=await chromium.launch();
 const c=await b.newContext({viewport:{width:669,height:951},hasTouch:true,isMobile:true,deviceScaleFactor:2});
-const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()=='error'&&errs.push(m.text()));
+const p=await c.newPage();p.setDefaultTimeout(3000);const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()=='error'&&errs.push(m.text()));
 await p.goto('http://127.0.0.1:8123/');await p.waitForTimeout(300);
 const cdp=await c.newCDPSession(p);let pts=new Map();
 const send=(type)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[...pts.values()]});
@@ -40,7 +40,8 @@ await go(950,300);const[lx,ly]=await pos('#clic-gauche');await down(9,lx,ly);ok(
 await go(950,300);await p.waitForTimeout(400);await down(1,tx,ty);await up(1);await down(1,tx,ty);ok('tape-glisse',await p.locator('.porte').count(),1);await up(1);
 ok('pli = milieu',await p.evaluate(()=>[document.querySelector('#haut').getBoundingClientRect().bottom,document.querySelector('#bas').getBoundingClientRect().top]),[475.5,475.5]);
 await clr();await type(['KeyR','KeyE','KeyQ','KeyD','KeyY']);await p.mouse;await p.screenshot({path:S+'m-base.png'});
-await p.tap('#ouvrir-reglages');await p.screenshot({path:S+'m-reglages.png'});await p.tap('[data-pas="1"]');ok('réglage pli',await p.evaluate(()=>document.querySelector('#haut').getBoundingClientRect().bottom),476.5);await p.tap('[data-pas="0"]');await p.tap('#fermer-reglages');
+await p.tap('#ouvrir-reglages');await p.screenshot({path:S+'m-reglages.png'});await p.tap('[data-pas="1"]');ok('réglage pli',await p.evaluate(()=>document.querySelector('#haut').getBoundingClientRect().bottom),476.5);await p.tap('[data-pas="0"]');
+await down(4,334,475);await move(4,334,500);await up(4);ok('pli au doigt',await p.evaluate(()=>[document.querySelector('#haut').getBoundingClientRect().bottom,localStorage.getItem('steamduo-decalage-pli')]),[500.5,'25']);await p.screenshot({path:S+'m-pli.png'});await p.reload();ok('pli retenu',await p.evaluate(()=>document.querySelector('#haut').getBoundingClientRect().bottom),500.5);await p.screenshot({path:S+'m-pli2.png'});await p.tap('#ouvrir-reglages');await p.tap('[data-pas="0"]');await p.tap('#fermer-reglages');
 await kd(5,'AltRight');await p.screenshot({path:S+'m-altgr.png'});await up(5);
 await p.setViewportSize({width:951,height:669});await p.waitForTimeout(100);await p.screenshot({path:S+'m-paysage.png'});
 await p.setViewportSize({width:382,height:800});await p.waitForTimeout(100);await p.screenshot({path:S+'m-plie.png'});

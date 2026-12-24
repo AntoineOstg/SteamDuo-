@@ -27,9 +27,15 @@ Sur l'iPhone, avec le même Wi-Fi :
 3. Lance SteamDuo depuis l'icône, ouvre le Duo et tourne-le pour que la
    charnière soit horizontale.
 
+## Mettre à jour
+
+Relance la commande `curl` ci-dessus, puis ferme complètement SteamDuo et
+rouvre-la. Réglages affiche le numéro de version.
+
 ## À vérifier
 
-- [ ] La coupure tombe sur la charnière. Sinon : Réglages > Monter ou Descendre.
+- [ ] La coupure tombe sur la charnière. Sinon : Réglages, puis glisse
+      le trait safran dessus. La position est retenue.
 - [ ] Pas de barre Safari, rien de caché par la caméra ou la barre du bas.
 - [ ] Les touches sont assez grandes pour taper sans regarder à chaque fois.
 - [ ] Maintenir Ctrl + Maj + Alt et une lettre : les quatre s'allument.

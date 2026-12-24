@@ -38,21 +38,25 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
     max(8px, env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left));
   display: grid; grid-template-rows: minmax(0, 66fr) minmax(0, 34fr); gap: 8px;
 }
+/* Zone de prise large autour d'un trait fin */
 #repere {
-  position: absolute; left: 0; right: 0; top: calc(var(--pli) - 1px);
-  height: 2px; background: var(--safran); z-index: 30; pointer-events: none;
+  position: absolute; left: 0; right: 0; top: calc(var(--pli) - 24px); height: 48px;
+  z-index: 45; touch-action: none; display: grid; place-items: center;
+}
+#repere::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 23px; height: 2px; background: var(--safran);
+}
+#repere span {
+  position: relative; background: var(--safran); color: var(--encre);
+  padding: 7px 16px; border-radius: 16px; font-size: 13px; font-weight: 600;
 }
 
 /* Écran */
 #ecran { flex: 1; min-height: 0; position: relative; overflow: hidden; }
-#barre {
-  flex: none; height: 38px; padding: 0 12px 6px;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  background: var(--chassis); font-size: 13px;
-}
-#etat { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#etat.actif { color: var(--safran); font-weight: 600; }
-#barre button { background: none; padding: 7px 4px; font-weight: 600; }
+/* Lu par VoiceOver ; à l'œil, les touches allumées suffisent */
+#etat { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#cote-droit { display: grid; grid-template-rows: 1fr 36px; gap: 6px; min-height: 0; }
+#ouvrir-reglages { background: none; font-size: 13px; font-weight: 600; padding: 0; }
 
 /* Clavier : une unité = 1/15 de la largeur */
 #clavier { position: relative; touch-action: none; min-height: 0; }
@@ -128,7 +132,7 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
 /* Réglages et messages */
 #reglages {
   position: absolute; z-index: 40; left: 0; right: 0; top: 0;
-  height: calc(var(--pli) - 6px); overflow: auto;
+  height: calc(var(--pli) - 20px); overflow: auto;
   padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
   background: var(--clair); color: var(--encre); font-size: 14px;
   display: grid; grid-template-columns: 1fr 1.5fr; gap: 6px 24px; align-content: start;
