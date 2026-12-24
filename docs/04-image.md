@@ -27,7 +27,7 @@ curl -L https://github.com/AntoineOstg/SteamDuo-/archive/refs/heads/claude/amazi
 ```
 
 Le compte, l'association et le certificat sont gardés. Ferme complètement
-SteamDuo sur l'iPhone et rouvre-la : Réglages doit afficher **Version 7**. La
+SteamDuo sur l'iPhone et rouvre-la : Réglages doit afficher **Version 8**. La
 phrase de passe est redemandée une dernière fois ; ensuite, la connexion survit
 aux redémarrages de la Deck pendant 30 jours.
 
@@ -53,8 +53,8 @@ Cette commande ne modifie rien. Chaque ligne `NON` dit quoi faire.
 ## Choisir l'écran
 
 **Sur l'iPhone** : touche **Écran**, à côté de « Réglages », puis 1, 2 ou 3. Les
-numéros vont en principe de gauche à droite, selon la disposition de KDE. Le
-dernier choix est retenu. S'il n'y a que deux écrans autorisés, « Écran 3 »
+numéros vont en principe de gauche à droite, selon la disposition de KDE. Chaque
+nouvelle liaison repart de l'écran 1. S'il n'y a que deux écrans autorisés, « Écran 3 »
 affiche le deuxième.
 
 **Une seule fois, sur la Deck**, il faut autoriser ces écrans :
@@ -74,6 +74,36 @@ KDE le propose. Sans réponse en deux minutes, l'ancienne autorisation est remis
 Un écran autorisé peut être affiché depuis l'iPhone à tout moment ; un écran non
 coché reste invisible. Un écran 16:9 garde ses proportions, avec des bandes noires.
 
+### Sunshine se bloque en changeant d'écran
+
+Constaté sur la Deck le 24 décembre 2026 avec Sunshine 2026.914.233613 : 2 secondes
+après l'ouverture, SteamDuo demandait un autre écran, puis Sunshine se figeait et
+s'arrêtait (`Hang detected!`).
+
+**Analogie** : Sunshine téléphone à KDE pour demander l'écran, mais ne décroche
+qu'après avoir posé sa question. Si KDE répond trop vite, la réponse est perdue et
+Sunshine attend pour toujours.
+
+La description correspond à un défaut connu, corrigé dans les préversions suivantes
+de Sunshine : [PR 6044](https://github.com/LizardByte/Sunshine/pull/6044).
+Chaque bascule repose la question à KDE, donc reprend le risque. SteamDuo ne
+bascule plus jamais tout seul.
+
+**Sans changer Sunshine** : relance `ecrans` et coche **un seul** écran. Il s'affiche
+alors sans bascule. Pour en changer, relance `ecrans`. Le défaut peut encore,
+plus rarement, toucher une simple ouverture : rouvre alors Sunshine.
+
+## Clavier seul
+
+Tourne l'iPhone en paysage : le clavier et le trackpad prennent tout l'écran, pour
+piloter la Deck en regardant son propre écran. Redresse-le : l'image revient.
+
+Sans tourner : **Écran** > **Clavier seul**, puis **Image** pour revenir. Si rien ne
+tourne, désactive le verrouillage de rotation d'iOS.
+
+Sunshine doit tourner aussi dans ce mode, car c'est lui qui reçoit les touches.
+L'image continue d'arriver, cachée : la batterie est donc utilisée comme d'habitude.
+
 ## À vérifier toi-même
 
 - [ ] L'image apparaît, sur toute la largeur et posée sur la charnière.
@@ -84,6 +114,7 @@ coché reste invisible. Un écran 16:9 garde ses proportions, avec des bandes no
 - [ ] Le curseur visible dans l'image suit le trackpad sans retard gênant.
 - [ ] Réglages : « Image reçue » indique 1280 × 800 et près de 60 par seconde
       quand quelque chose bouge.
+- [ ] En paysage, le clavier seul remplit l'écran et rien n'est coupé sur les bords.
 - [ ] Retour à l'accueil d'iOS puis dans l'app : l'image revient seule.
 - [ ] `Ctrl+C` puis `demarrer` : l'iPhone se reconnecte sans redemander la phrase.
 - [ ] « Toute la largeur » désactivé : l'heure ne couvre plus l'image.
@@ -98,7 +129,10 @@ du serveur puis reprise automatique. Délai entre un changement à l'écran et s
 affichage : 27 à 60 ms, **sans Wi-Fi et sur la même machine**. Ce sera plus sur le Duo.
 
 `outils/tester-ecrans.cjs` : bascule entre un écran 1280 × 800 et un écran
-1920 × 1080, environ 0,1 seconde, et choix retenu à la réouverture.
+1920 × 1080, environ 0,1 seconde, sans KDE.
+
+`outils/tester-clavier-seul.cjs` : rotation, boutons, frappe et Réglages, Duo
+ouvert et fermé.
 
 **Non testé** : Safari, l'encodage par la puce de la Deck et la fenêtre de KDE. La
 commande `ecrans` n'a été essayée qu'avec une imitation de Flatpak.

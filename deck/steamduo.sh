@@ -239,6 +239,9 @@ diagnostic() {
   info=$(curl -s -m 5 --noproxy '*' http://127.0.0.1:47989/serverinfo || true)
   if [[ $info == *'<hostname>'* ]]; then bon "Sunshine tourne ($(sed -n 's/.*<state>\([A-Z_]*\)<.*/\1/p' <<< "$info" | tail -1))"
   else pas 'Sunshine ne tourne pas : ouvre-le'; fi
+  if grep -aq 'Hang detected' "$HOME/.var/app/dev.lizardbyte.app.Sunshine/config/sunshine/sunshine.log" 2>/dev/null; then
+    pas "Sunshine s'est bloqué puis arrêté : rouvre-le (docs/04-image.md, « Sunshine se bloque »)"
+  fi
   grep -q '"pair_info": *{' "$DONNEES/data.json" 2>/dev/null && bon 'association enregistrée' || pas 'pas associé : lance « associer »'
   titre 'Pare-feu'
   local f vu=''; for f in firewalld ufw nftables iptables; do
@@ -254,31 +257,34 @@ diagnostic() {
 # KDE retient les écrans autorisés grâce à un jeton gardé par Sunshine.
 # On le met de côté et on relance Sunshine : KDE repose alors la question.
 ecrans() {
-  local app=dev.lizardbyte.app.Sunshine jeton rep service=''
-  jeton="$HOME/.var/app/$app/config/sunshine/portal_token"
+  local app=dev.lizardbyte.app.Sunshine dossier jeton rep service=''
+  # « portal_token », ou « portal_token.<bureau> » dans les Sunshine plus récents.
+  dossier="$HOME/.var/app/$app/config/sunshine"
+  jetons() { find "$dossier" -maxdepth 1 -type f -name 'portal_token*' ! -name '*.avant' -size +0 2>/dev/null; }
   command -v flatpak >/dev/null || erreur 'flatpak est introuvable.'
   flatpak info "$app" >/dev/null 2>&1 || erreur "Sunshine (Flatpak) n'est pas installé."
   dire 'KDE va te demander quels écrans partager. Coche tous ceux que tu veux voir'
   dire "sur l'iPhone. Un écran non coché reste invisible."
+  dire "Si Sunshine se bloque en changeant d'écran, n'en coche qu'un seul."
   dire "Sunshine va redémarrer : l'iPhone sera coupé un instant."
   read -rp 'Continuer ? [o/N] ' rep
   [[ $rep == [oO] ]] || { dire 'Rien de changé.'; return; }
   systemctl --user is-active --quiet "app-$app.service" 2>/dev/null && service=1
   if [[ -n $service ]]; then systemctl --user stop "app-$app.service"; else flatpak kill "$app" 2>/dev/null || true; fi
   sleep 2
-  [[ ! -f $jeton ]] || mv -f -- "$jeton" "$jeton.avant"
+  while read -r jeton; do mv -f -- "$jeton" "$jeton.avant"; done < <(jetons)
   if [[ -n $service ]]; then systemctl --user start "app-$app.service"
   else setsid flatpak run "$app" >/dev/null 2>&1 < /dev/null & fi
   dire 'Réponds à la fenêtre de KDE (deux minutes maximum)...'
   local i; for ((i = 0; i < ${STEAMDUO_ATTENTE:-120}; i++)); do
-    if [[ -s $jeton ]]; then
-      rm -f -- "$jeton.avant"
+    if [[ -n $(jetons) ]]; then
+      find "$dossier" -maxdepth 1 -type f -name 'portal_token*.avant' -delete
       dire "C'est retenu. Sur l'iPhone : touche « Écran », puis 1, 2 ou 3."
       return
     fi
     sleep 1
   done
-  [[ ! -f $jeton.avant ]] || mv -f -- "$jeton.avant" "$jeton"
+  for jeton in "$dossier"/portal_token*.avant; do [[ ! -f $jeton ]] || mv -f -- "$jeton" "${jeton%.avant}"; done
   erreur "aucun choix reçu : l'ancien est remis. Redémarre Sunshine, ou relance « ecrans »."
 }
 

@@ -1,10 +1,10 @@
-import { Clavier } from './clavier.js?v=7';
-import { Trackpad } from './trackpad.js?v=7';
-import { Liaison, Souris, Souci, dejaConnecte, seConnecter, seDeconnecter } from './liaison.js?v=7';
-import { touche, changerEcran } from './protocole.js?v=7';
+import { Clavier } from './clavier.js?v=8';
+import { Trackpad } from './trackpad.js?v=8';
+import { Liaison, Souris, Souci, dejaConnecte, seConnecter, seDeconnecter } from './liaison.js?v=8';
+import { touche, changerEcran } from './protocole.js?v=8';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '7';
+const VERSION = '8';
 const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const CLE_LIBRE = 'steamduo-curseur-libre';
 const ANCIENNE_CLE = 'steamduo-decalage-pli';
@@ -12,10 +12,10 @@ const installee = navigator.standalone === true || matchMedia('(display-mode: st
 let pleineLargeur = true;
 try { pleineLargeur = localStorage.getItem(CLE_LARGEUR) !== 'non'; } catch { /* stockage refusé */ }
 let stats = null;
-const CLE_ECRAN = 'steamduo-ecran';
+// Sunshine repart du premier écran à chaque liaison. On ne rebascule pas tout seul :
+// Sunshine 2026.914 peut se bloquer pendant la bascule (LizardByte/Sunshine, PR 6044).
 let ecran = 1;
-try { ecran = Math.min(3, Math.max(1, Number(localStorage.getItem(CLE_ECRAN)) || 1)); } catch { /* stockage refusé */ }
-let pliChoisi = null, ignorerRotation = false, maxDoigts = 0;
+let pliChoisi = null, deTravers = false, inverse = false, maxDoigts = 0;
 
 // ── Position du pli ─────────────────────────────────────────────
 function marges() {
@@ -83,8 +83,17 @@ function disposer() {
   const style = document.documentElement.style;
   style.setProperty('--hauteur', `${hauteurReelle()}px`);
   style.setProperty('--pli', `${pliActuel()}px`);
-  const deTravers = innerWidth > innerHeight && matchMedia('(pointer: coarse)').matches;
-  $('tourner').hidden = !deTravers || ignorerRotation;
+  // Tourné, l'iPhone devient un clavier ; droit, il montre l'image. Le bouton inverse.
+  // Sans liaison ou Réglages ouverts, la moitié haute doit rester lisible.
+  const travers = innerWidth > innerHeight && matchMedia('(pointer: coarse)').matches;
+  if (travers !== deTravers) { deTravers = travers; inverse = false; choixEcran(false); }
+  const seul = travers !== inverse && liaison.reliee && $('reglages').hidden;
+  if (seul !== document.body.classList.contains('clavier-seul')) {
+    toutRelacher();   // les touches changent de place sous les doigts
+    document.body.classList.toggle('clavier-seul', seul);
+    $('haut').inert = seul;
+    $('ouvrir-ecrans').textContent = seul ? 'Image' : 'Écran';
+  }
   $('haut').classList.toggle('pleine-largeur', pleineLargeur);
   $('pleine-largeur').setAttribute('aria-checked', String(pleineLargeur));
   if (!$('reglages').hidden) mesurer();
@@ -117,6 +126,7 @@ let suivi = 0;
 function reglages(ouvert) {
   $('reglages').hidden = !ouvert;
   $('repere').hidden = !ouvert;
+  disposer();
   clearInterval(suivi);
   if (!ouvert) return;
   const lire = async () => { stats = await liaison.mesures().catch(() => null); mesurer(); };
@@ -152,7 +162,7 @@ const toutRelacher = () => { clavier.toutRelacher(); trackpad.toutRelacher(); };
 
 // ── Image de la Deck ────────────────────────────────────────────
 const video = $('video');
-let piste = null, attenteImage = 0, ecranRemis = false;
+let piste = null, attenteImage = 0;
 
 /** L'accueil ne s'efface qu'une fois une vraie image à l'écran. */
 function imageVisible(oui) { $('haut').classList.toggle('en-image', oui); }
@@ -166,7 +176,7 @@ function imageAbsente(delai) {
 }
 function recevoirPiste(p) {
   piste = p;
-  ecranRemis = false;
+  ecran = 1; marquerEcran();
   video.srcObject = new MediaStream([p]);
   p.addEventListener('mute', () => { if (piste === p) imageAbsente(4000); });
   p.addEventListener('unmute', () => { if (piste === p) guetter(); });
@@ -178,8 +188,6 @@ function guetter() {
     if (piste !== p || !p) return;
     clearTimeout(attenteImage);
     imageVisible(true);
-    // À chaque nouvelle liaison, Sunshine repart du premier écran : on remet le tien.
-    if (!ecranRemis) { ecranRemis = true; if (ecran > 1) diffuser(ecran); }
   });
 }
 async function lire() {
@@ -232,6 +240,7 @@ const liaison = new Liaison((etat, raison, connexionRequise) => {
     toutRelacher(); oublierImage(); garderAllume(false);
     if (connexionRequise) demanderPhrase(raison); else echec(raison);
   }
+  disposer();
 }, recevoirPiste);
 
 // Une coupure brève (Wi-Fi, Sunshine qui se relance) se répare toute seule.
@@ -312,7 +321,6 @@ for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => doigt
 
 $('ouvrir-reglages').addEventListener('click', () => { choixEcran(false); reglages(true); });
 $('fermer-reglages').addEventListener('click', () => reglages(false));
-$('ignorer-rotation').addEventListener('click', () => { ignorerRotation = true; disposer(); });
 for (const b of document.querySelectorAll('[data-pas]')) b.addEventListener('click', () => {
   const pas = Number(b.dataset.pas);
   choisirPli(pas ? pliActuel() + pas : null);
@@ -337,10 +345,13 @@ function diffuser(n) {
 // La barre reste ouverte : on peut essayer les écrans l'un après l'autre.
 for (const b of document.querySelectorAll('[data-ecran]')) b.addEventListener('click', () => {
   ecran = Number(b.dataset.ecran);
-  try { localStorage.setItem(CLE_ECRAN, String(ecran)); } catch { /* stockage refusé */ }
   marquerEcran(); diffuser(ecran);
 });
-$('ouvrir-ecrans').addEventListener('click', () => choixEcran($('choix-ecran').hidden));
+const inverser = () => { inverse = !inverse; choixEcran(false); disposer(); };
+$('clavier-seul').addEventListener('click', inverser);
+$('ouvrir-ecrans').addEventListener('click', () => {
+  if (document.body.classList.contains('clavier-seul')) inverser(); else choixEcran($('choix-ecran').hidden);
+});
 marquerEcran();
 $('limiter').addEventListener('click', () => {
   souris.libre = !souris.libre;

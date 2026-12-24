@@ -43,6 +43,12 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
     6px calc(6px + env(safe-area-inset-left));
   display: grid; grid-template-rows: minmax(0, 67fr) minmax(0, 33fr); gap: 8px;
 }
+/* Clavier seul : la moitié basse recouvre l'image, qui continue dessous */
+.clavier-seul #bas {
+  top: 0; z-index: 1; background: var(--chassis);
+  padding-top: calc(8px + env(safe-area-inset-top));
+  grid-template-rows: min(67%, 62vw) minmax(0, 1fr);
+}
 /* Zone de prise large autour d'un trait fin */
 #repere {
   position: absolute; left: 0; right: 0; top: calc(var(--pli) - 24px); height: 48px;
@@ -100,7 +106,7 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
 /* Choix de l'écran : une barre posée sur la charnière, au-dessus de l'image */
 #choix-ecran {
   position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2;
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  display: grid; grid-template-columns: repeat(3, 1fr) 1.4fr; gap: 8px;
   padding: 12px; border-radius: 14px; background: var(--fosse);
 }
 #choix-ecran[hidden] { display: none; }
@@ -189,7 +195,7 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
   display: grid; grid-template-columns: 1fr 1.5fr; gap: 6px 24px; align-content: start;
 }
 #reglages h2 { font-size: 18px; margin-bottom: 4px; }
-#reglages button, #tourner button {
+#reglages button {
   background: var(--fonction); color: var(--clair); border-radius: 8px;
   padding: 11px 14px; font-weight: 600;
 }
@@ -213,14 +219,6 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
 #mesures { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; align-content: start; }
 #mesures dt { color: #46646c; }
 #mesures dd { font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-#tourner {
-  position: absolute; inset: 0; z-index: 50; background: var(--chassis);
-  display: grid; place-items: center; padding: 32px;
-}
-#tourner > div { max-width: 420px; }
-#tourner h1 { font-size: 30px; line-height: 1.15; }
-#tourner p { margin: 12px 0 24px; line-height: 1.5; }
-
 @media (max-width: 480px) {
   #reglages { grid-template-columns: 1fr; }
   #mesures, #fermer-reglages { grid-column: 1; grid-row: auto; }

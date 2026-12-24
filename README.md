@@ -12,7 +12,7 @@ trackpad en bas.
 | 1 | Audit et architecture : [docs/01-audit-et-architecture.md](docs/01-audit-et-architecture.md) | Validée |
 | 2 | Maquette de l'interface : [docs/02-maquette.md](docs/02-maquette.md) | Validée |
 | 3 | Clavier et trackpad reliés : [docs/03-clavier-et-trackpad.md](docs/03-clavier-et-trackpad.md) | Essayée sur la Deck ; « Pas de liaison » à éclaircir |
-| 4 | Image et choix de l'écran : [docs/04-image.md](docs/04-image.md) | Testée en laboratoire, à essayer sur la Deck et le Duo |
+| 4 | Image et choix de l'écran : [docs/04-image.md](docs/04-image.md) | L'image arrive ; la bascule d'écran bloque Sunshine 2026.914 |
 | 5 | Installation, lancement automatique, désinstallation | À faire |
 
 ## Règles de sécurité

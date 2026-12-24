@@ -24,7 +24,7 @@ let ko = 0; const ok = (n, v, d = '') => { if (!v) ko++; console.log(v ? 'OK' : 
   await p.screenshot({ path: S + '/e-ecran2.png' });
   await p.tap('[data-ecran="1"]'); t = await teinte('bleu'); ok('retour à l’écran 1', t !== null, `${t} ms`);
   await p.tap('[data-ecran="2"]'); await teinte('rouge'); await p.tap('#ouvrir-ecrans'); ok('barre fermée', !(await p.isVisible('#choix-ecran')));
-  await p.reload(); await image(); t = await teinte('rouge'); ok('écran 2 retenu après réouverture', t !== null, `${t} ms`);
+  await p.reload(); await image(); await new Promise((r) => setTimeout(r, 2500)); t = await teinte('bleu'); ok('réouverture sans bascule automatique', t !== null && t < 500, `${t} ms`);
   ok('image toujours là, aucune erreur', await p.locator('#haut.en-image').count() === 1 && !errs.length, errs.join());
   await b.close(); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
