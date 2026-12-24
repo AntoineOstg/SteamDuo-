@@ -57,6 +57,9 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
 }
 
 /* Écran */
+/* Toute la largeur : l'image s'appuie sur la charnière et passe sous l'heure */
+#haut.pleine-largeur { padding-top: 0; }
+#haut.pleine-largeur .bureau { top: 100%; --ancre: -100%; }
 #ecran { flex: 1; min-height: 0; position: relative; overflow: hidden; }
 /* Lu par VoiceOver ; à l'œil, les touches allumées suffisent */
 #etat { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -152,7 +155,21 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
   background: var(--fonction); color: var(--clair); border-radius: 8px;
   padding: 11px 14px; font-weight: 600;
 }
-.boutons { display: grid; gap: 8px; margin-top: 10px; }
+.boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 14px; }
+.boutons [data-pas="0"] { grid-column: 1 / 3; }
+#reglages #pleine-largeur {
+  width: 100%; margin: 4px 0 6px; display: flex; align-items: center; justify-content: space-between;
+}
+#pleine-largeur i {
+  width: 44px; height: 26px; margin: -4px 0; border-radius: 13px; background: var(--encre);
+  padding: 3px; transition: background .15s;
+}
+#pleine-largeur i::before {
+  content: ""; display: block; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--clair); transition: translate .15s;
+}
+#pleine-largeur[aria-checked="true"] i { background: var(--safran); }
+#pleine-largeur[aria-checked="true"] i::before { translate: 18px 0; }
 #fermer-reglages { grid-column: 1; }
 #mesures { grid-column: 2; grid-row: 1 / 3; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-content: start; }
 #mesures dt { color: #46646c; }

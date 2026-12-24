@@ -1,11 +1,14 @@
-import { Clavier } from './clavier.js?v=4';
-import { Trackpad } from './trackpad.js?v=4';
-import { Bureau } from './bureau.js?v=4';
+import { Clavier } from './clavier.js?v=5';
+import { Trackpad } from './trackpad.js?v=5';
+import { Bureau } from './bureau.js?v=5';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '4';
+const VERSION = '5';
+const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const ANCIENNE_CLE = 'steamduo-decalage-pli';
 const installee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+let pleineLargeur = true;
+try { pleineLargeur = localStorage.getItem(CLE_LARGEUR) !== 'non'; } catch { /* stockage refusé */ }
 let pliChoisi = null, ignorerRotation = false, maxDoigts = 0;
 
 // ── Position du pli ─────────────────────────────────────────────
@@ -74,6 +77,8 @@ function disposer() {
   style.setProperty('--pli', `${pliActuel()}px`);
   const deTravers = innerWidth > innerHeight && matchMedia('(pointer: coarse)').matches;
   $('tourner').hidden = !deTravers || ignorerRotation;
+  $('haut').classList.toggle('pleine-largeur', pleineLargeur);
+  $('pleine-largeur').setAttribute('aria-checked', String(pleineLargeur));
   bureau.ajuster();
   if (!$('reglages').hidden) mesurer();
 }
@@ -178,6 +183,12 @@ $('ignorer-rotation').addEventListener('click', () => { ignorerRotation = true; 
 for (const b of document.querySelectorAll('[data-pas]')) b.addEventListener('click', () => {
   const pas = Number(b.dataset.pas);
   choisirPli(pas ? pliActuel() + pas : null);
+});
+
+$('pleine-largeur').addEventListener('click', () => {
+  pleineLargeur = !pleineLargeur;
+  try { localStorage.setItem(CLE_LARGEUR, pleineLargeur ? 'oui' : 'non'); } catch { /* stockage refusé */ }
+  disposer();
 });
 
 // Le trait suit le doigt ; la position est gardée sur l'appareil.

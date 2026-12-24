@@ -27,7 +27,17 @@ const { chromium } = require('playwright');
     ok(`${tour} : Réglages au-dessus de la barre d'iOS`, m['ouvrir-reglages'][1] <= 917);
   }
   await p.screenshot({ path: (process.argv[2] || require('os').tmpdir()) + '/duo.png' });
-  await p.tap('#ouvrir-reglages'); await p.tap('[data-pas="0"]');
+  const image = () => p.evaluate(() => { const r = document.querySelector('.bureau').getBoundingClientRect(); return [r.top, r.bottom, r.width].map(Math.round).join(); });
+  console.log('image', await image());
+  ok('image sur toute la largeur, posée sur le pli', await image() === '52,471,669');
+  await p.tap('#ouvrir-reglages'); await p.screenshot({ path: (process.argv[2] || require('os').tmpdir()) + '/duo-reglages.png' });
+  ok('tout le panneau est visible', await p.evaluate(() => { const r = document.getElementById('reglages'); return r.scrollHeight <= r.clientHeight; }));
+  await p.tap('#pleine-largeur'); console.log('image', await image());
+  ok('option coupée : sous la barre d\'état', Number((await image()).split(',')[0]) >= 82);
+  await p.reload(); ok('option retenue', Number((await image()).split(',')[0]) >= 82);
+  await p.tap('#ouvrir-reglages'); await p.tap('#pleine-largeur');
+  ok('option remise', await image() === '52,471,669');
+  await p.tap('[data-pas="0"]');
   ok('automatique = vrai milieu', (await lire()).haut[1] === 475.5);
   ok('aucune erreur', !err.length); if (err.length) console.log(err);
   await b.close(); process.exit(ko ? 1 : 0);

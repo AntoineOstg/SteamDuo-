@@ -44,6 +44,8 @@ rouvre-la. Réglages affiche le numéro de version.
 - [ ] Un doigt déplace, deux font défiler, une tape à deux doigts ouvre le menu.
 - [ ] Glisser un fichier : bouton gauche maintenu, ou tape puis glisse aussitôt.
 - [ ] Le trackpad va jusqu'en bas ; y faire défiler ne ramène pas à l'accueil.
+- [ ] L'image prend toute la largeur ; l'heure ne gêne pas trop. Sinon :
+      Réglages > Toute la largeur.
 - [ ] Le texte du faux bureau reste lisible.
 - [ ] Aucun geste d'iOS ne se déclenche par erreur (zoom, loupe, sélection).
 
