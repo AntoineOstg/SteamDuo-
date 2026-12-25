@@ -1,10 +1,10 @@
-import { Clavier } from './clavier.js?v=9';
-import { Trackpad } from './trackpad.js?v=9';
-import { Liaison, Souris, Souci, dejaConnecte, seConnecter, seDeconnecter } from './liaison.js?v=9';
-import { touche, changerEcran } from './protocole.js?v=9';
+import { Clavier } from './clavier.js?v=10';
+import { Trackpad } from './trackpad.js?v=10';
+import { Liaison, Souris, Souci, dejaConnecte, seConnecter, seDeconnecter } from './liaison.js?v=10';
+import { touche, changerEcran } from './protocole.js?v=10';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '9';
+const VERSION = '10';
 const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const CLE_LIBRE = 'steamduo-curseur-libre';
 const ANCIENNE_CLE = 'steamduo-decalage-pli';
@@ -108,6 +108,7 @@ function mesurer() {
     'Hauteur réelle': String(h),
     'Pli': `${p} (${lirePli() == null ? 'automatique' : 'réglé à la main'})`,
     'Liaison': liaison.reliee ? 'ouverte' : 'fermée',
+    'Chemin': stats?.chemin ?? 'inconnu',
     'Image reçue': stats ? `${stats.largeur} × ${stats.hauteur}, ${stats.images} par seconde` : 'aucune',
     'Attente': stats ? `réseau ${stats.reseau} ms, tampon ${stats.tampon} ms` : 'inconnue',
     'Débit': stats?.debit != null ? `${stats.debit.toFixed(1).replace('.', ',')} Mbit/s` : 'inconnu',

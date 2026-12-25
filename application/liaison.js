@@ -1,4 +1,4 @@
-import * as P from './protocole.js?v=9';
+import * as P from './protocole.js?v=10';
 
 const API = 'api';
 
@@ -64,12 +64,19 @@ async function trouverBureau() {
   return { machine: machine.host_id, app: app.app_id };
 }
 
+// Adresses 100.64.0.0/10 : celles de Tailscale.
+const parTailscale = (ip) => { const [a, b] = ip.split('.').map(Number); return a === 100 && b >= 64 && b < 128; };
+
+/** Les deux chemins sont essayés ; le tunnel ne sert que si le Wi-Fi direct ne répond pas. */
+export const preferer = (sdp) => sdp.replace(/^(a=candidate:\S+ \d+ udp )(\d+)( (\S+) .*)$/gim,
+  (ligne, debut, priorite, fin, ip) => (parTailscale(ip) ? `${debut}${Math.floor(priorite / 2)}${fin}` : ligne));
+
 /**
  * Session avec la Deck. surEtat reçoit 'attente', 'reliee' ou 'coupee' (+ raison).
  * Rien n'est mis en file pendant une coupure : les touches ne partent jamais en retard.
  */
 export class Liaison {
-  #pair = null; #canal = null; #adresse = null; #numero = 0;
+  #ronde = 0; #pair = null; #canal = null; #adresse = null; #numero = 0;
 
   constructor(surEtat, surPiste = () => {}) { this.surEtat = surEtat; this.surPiste = surPiste; }
 
@@ -99,7 +106,7 @@ export class Liaison {
       pair.addEventListener('datachannel', ({ channel }) => {
         if (channel.label !== 'moonlight.control') return;
         channel.binaryType = 'arraybuffer';
-        const pret = () => { if (!perime()) { this.#canal = channel; this.surEtat('reliee'); } };
+        const pret = () => { if (!perime()) { this.#canal = channel; this.surEtat('reliee'); this.#surveiller(perime); } };
         if (channel.readyState === 'open') pret(); else channel.addEventListener('open', pret);
         channel.addEventListener('close', () => { if (!perime()) this.#couper('La liaison avec la Deck s’est fermée.'); });
       });
@@ -128,7 +135,7 @@ export class Liaison {
       }
       if (!r.ok) throw new Souci(`Sunshine a refusé d’ouvrir le bureau. Regarde si la Deck demande quel écran partager, et ferme les autres sessions Moonlight. (code ${r.status})`);
       this.#adresse = r.headers.get('Location');
-      await pair.setRemoteDescription({ type: 'answer', sdp: await r.text() });
+      await pair.setRemoteDescription({ type: 'answer', sdp: preferer(await r.text()) });
       this.#envoyerCandidats(candidats);
       setTimeout(() => { if (!perime() && !this.reliee) this.#couper('La Deck répond, mais la liaison directe ne s’ouvre pas (UDP 47800 à 47809).'); }, 15000);
     } catch (e) {
@@ -142,11 +149,26 @@ export class Liaison {
     appeler(this.#adresse, { methode: 'PATCH', corps, type: 'application/trickle-ice-sdpfrag' }).catch(() => {});
   }
 
+  /**
+   * Si l'iPhone quitte le Wi-Fi de la maison en pleine session, il passe par le tunnel,
+   * mais le serveur continue d'envoyer l'image au Wi-Fi : on rouvre la session.
+   */
+  #surveiller(perime) {
+    let direct = false;
+    clearInterval(this.#ronde);
+    this.#ronde = setInterval(async () => {
+      const m = await this.mesures().catch(() => null);
+      if (perime() || !m) return;
+      if (m.chemin === 'Wi-Fi direct') direct = true;
+      else if (direct && m.chemin === 'Tailscale') this.#couper('L’iPhone a changé de réseau.');
+    }, 1000);
+  }
+
   #couper(raison, connexionRequise = false) { this.fermer(); this.surEtat('coupee', raison, connexionRequise); }
 
   /** Ferme la session. keepalive : la demande part même si iOS suspend l'app. */
   fermer() {
-    this.#numero++;
+    this.#numero++; clearInterval(this.#ronde);
     const adresse = this.#adresse;
     this.#pair?.close();
     this.#pair = this.#canal = this.#adresse = null;
@@ -159,10 +181,13 @@ export class Liaison {
     if (!stats) return null;
     const liste = [...stats.values()];
     const v = liste.find((s) => s.type === 'inbound-rtp' && s.kind === 'video');
-    const voie = liste.find((s) => s.type === 'candidate-pair' && s.nominated && s.state === 'succeeded');
+    const choisie = liste.find((s) => s.type === 'transport')?.selectedCandidatePairId;
+    const voie = stats.get(choisie) ?? liste.find((s) => s.type === 'candidate-pair' && s.nominated && s.state === 'succeeded');
+    const deck = stats.get(voie?.remoteCandidateId)?.address;
     return v && {
       largeur: v.frameWidth ?? 0, hauteur: v.frameHeight ?? 0, images: Math.round(v.framesPerSecond ?? 0),
       perdus: v.packetsLost ?? 0, reseau: Math.round((voie?.currentRoundTripTime ?? 0) * 1000),
+      chemin: !deck ? 'inconnu' : parTailscale(deck) ? 'Tailscale' : 'Wi-Fi direct',
       recus: v.bytesReceived ?? 0,
       tampon: v.jitterBufferEmittedCount ? Math.round(v.jitterBufferDelay / v.jitterBufferEmittedCount * 1000) : 0,
     };

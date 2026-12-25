@@ -8,11 +8,15 @@ quand elle déménage, et seuls tes appareils peuvent l'appeler.
 
 ```mermaid
 flowchart LR
-  I["iPhone<br>5G ou autre Wi-Fi"] -- "tunnel chiffré Tailscale" --> T["Tunnel SteamDuo<br>sur la Deck"]
-  T -- "8443, 47800-47809" --> S["Serveur SteamDuo<br>127.0.0.1"]
+  I["iPhone"] -- "même Wi-Fi : vidéo, clavier, trackpad" --> S
+  I -- "page, connexion, et tout le reste hors de la maison<br>tunnel chiffré Tailscale" --> T["Tunnel SteamDuo<br>sur la Deck"]
+  T -- "8443, 47800-47809" --> S["Serveur SteamDuo"]
   S --> U["Sunshine"]
   T -. "tout autre port : refusé" .-> X["Page d'administration<br>de Sunshine, etc."]
 ```
+
+La page n'écoute que derrière le tunnel. Sur le Wi-Fi, seule la vidéo d'une session déjà
+ouverte avec la phrase de passe est proposée, chiffrée.
 
 Aucun `sudo`, aucun port à ouvrir sur la box, et la phrase de passe reste exigée.
 
@@ -53,9 +57,19 @@ connexion tous les 180 jours. Sur <https://login.tailscale.com/admin/machines>, 
 
 ## Utiliser
 
-Tailscale doit être activé sur l'iPhone, même à la maison : SteamDuo n'écoute plus sur
-le Wi-Fi. Sur le même réseau, la liaison reste en général directe. iOS n'accepte qu'un
-VPN à la fois.
+Laisse Tailscale activé sur l'iPhone, même à la maison : il sert à ouvrir la page et à
+vérifier ta phrase de passe. iOS n'accepte qu'un VPN à la fois.
+
+L'app choisit ensuite seule le chemin de l'image, du clavier et du trackpad :
+
+| Où tu es | Chemin |
+|---|---|
+| Même Wi-Fi que la Deck | **Wi-Fi direct**, sans passer par le VPN |
+| Ailleurs, en 5G | **Tailscale** |
+
+Le chemin utilisé est affiché dans Réglages, ligne « Chemin ». Si tu quittes la maison
+en pleine session, l'app se reconnecte seule (9 à 21 secondes en laboratoire). Un Wi-Fi
+« invité », qui isole les appareils, fait rester sur Tailscale.
 
 La Deck doit être allumée, en mode Bureau et connectée à Internet. Active le lancement
 automatique et règle la mise en veille avant de partir.
@@ -100,6 +114,7 @@ ci-dessus viennent du laboratoire.
 ## À vérifier toi-même
 
 - [x] Wi-Fi coupé, en 5G : l'image et le clavier marchent.
+- [ ] À la maison, Réglages > « Chemin » affiche « Wi-Fi direct ».
 - [ ] Après un changement de Wi-Fi de la Deck : l'iPhone se reconnecte.
 
 ## Le programme

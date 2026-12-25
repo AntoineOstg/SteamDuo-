@@ -57,9 +57,10 @@ config = {
     "data_storage": {"type": "json", "path": f"{d}/data.json",
                      "session_expiration_check_interval": {"secs": 300, "nanos": 0}},
     # Aucun serveur STUN/TURN : la liaison se fait en local, ou par le tunnel Tailscale.
-    # Avec le tunnel, la vidéo part de 127.0.0.1 et l'iPhone la demande à l'adresse Tailscale.
+    # Avec le tunnel, 127.0.0.1 est annoncée sous l'adresse Tailscale. Le serveur propose
+    # aussi l'adresse Wi-Fi : à la maison, la vidéo ne passe alors pas par le VPN.
     "webrtc": {"ice_servers": [], "include_loopback_candidates": bool(tunnel),
-               "nat_1to1": {"ips": [tunnel], "ice_candidate_type": "host"} if tunnel else None,
+               "nat_1to1": {"ips": [f"{tunnel}/127.0.0.1"], "ice_candidate_type": "host"} if tunnel else None,
                "port_range": {"min": int(umin), "max": int(umax)}},
     "web_server": {
         "bind_address": f"{ip}:{port}",
@@ -303,8 +304,8 @@ distance() {
   [[ ${1:-} == oui || ${1:-} == non ]] || erreur 'précise : distance oui, ou distance non'
   local ip actif='' rep
   if [[ $1 == oui ]]; then
-    dire "SteamDuo ne sera plus joignable que par ton réseau privé Tailscale, à la maison"
-    dire "comme ailleurs. Rien n'est ouvert sur ta box, et la phrase de passe reste exigée."
+    dire "SteamDuo s'ouvrira par ton réseau privé Tailscale, à la maison comme ailleurs."
+    dire "Sur le même Wi-Fi, l'image et le clavier passent en direct. Rien n'est ouvert sur ta box, et la phrase de passe reste exigée."
   else
     distant || { dire "L'accès à distance n'est pas activé."; return; }
     dire 'SteamDuo ne sera plus joignable que sur le Wi-Fi de la Deck.'

@@ -1,4 +1,4 @@
-import { RANGEES, NOMS } from './disposition.js?v=9';
+import { RANGEES, NOMS } from './disposition.js?v=10';
 
 const HAUTEURS = [0.72, 1, 1, 1, 1, 1];
 const TOTAL = HAUTEURS.reduce((a, b) => a + b);
