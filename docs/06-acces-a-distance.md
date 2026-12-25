@@ -94,13 +94,12 @@ Avec de vrais clients Tailscale et un serveur de coordination local (Headscale) 
 Aussi : clavier et trackpad, ports fermés, reprise après coupure, relance après
 plantage, changement de Wi-Fi, retour en arrière et désinstallation.
 
-**Non testé** : l'iPhone (Safari et l'app Tailscale), le vrai service Tailscale, une
-vraie 5G et la Steam Deck.
+**Validé en vrai** : Steam Deck, iPhone et service Tailscale, en 5G. Les chiffres
+ci-dessus viennent du laboratoire.
 
 ## À vérifier toi-même
 
-- [ ] À la maison, Tailscale activé : l'image et le clavier marchent.
-- [ ] Wi-Fi coupé, en 5G : pareil.
+- [x] Wi-Fi coupé, en 5G : l'image et le clavier marchent.
 - [ ] Après un changement de Wi-Fi de la Deck : l'iPhone se reconnecte.
 
 ## Le programme

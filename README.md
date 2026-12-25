@@ -4,8 +4,8 @@ PWA qui transforme un iPhone Duo en « ordinateur portable » pour piloter une
 Steam Deck en mode Bureau : l'écran de la Deck en haut, un clavier AZERTY et un
 trackpad en bas.
 
-> **État : les cinq étapes sont faites. L'accès à distance, ajouté ensuite, est testé en
-> laboratoire et reste à essayer sur la Deck et l'iPhone.**
+> **État : les cinq étapes sont faites. L'accès à distance, ajouté ensuite, marche
+> sur la Deck et l'iPhone, en 5G comprise.**
 
 | Étape | Contenu | État |
 |---|---|---|
@@ -14,7 +14,7 @@ trackpad en bas.
 | 3 | Clavier et trackpad reliés : [docs/03-clavier-et-trackpad.md](docs/03-clavier-et-trackpad.md) | Validée |
 | 4 | Image et choix de l'écran : [docs/04-image.md](docs/04-image.md) | Validée avec la préversion 2026.1222 de Sunshine |
 | 5 | Icône, lancement automatique, désinstallation : [docs/05-lancement.md](docs/05-lancement.md) | Double-clic validé ; mode Jeu et veille à vérifier |
-| + | Accès à distance par Tailscale : [docs/06-acces-a-distance.md](docs/06-acces-a-distance.md) | Testé en laboratoire, à essayer |
+| + | Accès à distance par Tailscale : [docs/06-acces-a-distance.md](docs/06-acces-a-distance.md) | Validé, en 5G comprise |
 
 ## Règles de sécurité
 
