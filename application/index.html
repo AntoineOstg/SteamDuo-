@@ -13,13 +13,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/duo-192.png">
 <link rel="apple-touch-icon" href="icones/duo-180.png">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <main id="coque">
   <section id="haut" aria-label="Écran de la Deck">
     <video id="video" autoplay muted playsinline disablepictureinpicture aria-label="Image de la Deck"></video>
     <div id="surface" role="application" aria-label="Image de la Deck, à toucher pour la piloter"></div>
+    <svg id="curseur" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1V20.2L5.9 15.7L9.2 23L12.9 21.4L9.7 14.3H16.4Z"/></svg>
     <div id="barre" role="group" aria-label="Commandes">
       <button id="barre-menu" type="button" aria-expanded="false" aria-label="Commandes">•••</button>
       <button id="barre-clavier" type="button">Clavier</button>
@@ -94,6 +95,9 @@
     <button id="limiter" class="bascule" type="button" role="switch" aria-checked="true">
       <span>Curseur limité à l’image</span><i aria-hidden="true"></i>
     </button>
+    <button id="curseur-direct" class="bascule" type="button" role="switch" aria-checked="true">
+      <span>Curseur instantané</span><i aria-hidden="true"></i>
+    </button>
     <button id="economiser" class="bascule" type="button" role="switch" aria-checked="false">
       <span>Économiser les données</span><i aria-hidden="true"></i>
     </button>
@@ -103,6 +107,6 @@
   <button id="fermer-reglages" type="button">Fermer</button>
 </aside>
 
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>

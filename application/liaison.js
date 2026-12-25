@@ -1,4 +1,4 @@
-import * as P from './protocole.js?v=12';
+import * as P from './protocole.js?v=13';
 
 const API = 'api';
 
@@ -212,8 +212,9 @@ export class Liaison {
 export class Souris {
   // Unités dix fois plus fines que le pixel, pour des gestes lents bien lisses.
   static FIN = 10;
-  constructor(envoyer, largeur = 1280, hauteur = 800) {
-    this.envoyer = envoyer; this.l = largeur; this.h = hauteur; this.libre = false;
+  /** surCurseur reçoit la position voulue (de 0 à 1), avant même l'envoi. */
+  constructor(envoyer, surCurseur = () => {}, largeur = 1280, hauteur = 800) {
+    this.envoyer = envoyer; this.surCurseur = surCurseur; this.l = largeur; this.h = hauteur; this.libre = false;
     this.recentrer();
   }
   recentrer() {
@@ -227,6 +228,10 @@ export class Souris {
       this.x = Math.min(e.x * this.l, this.l - 1 / Souris.FIN); this.y = Math.min(e.y * this.h, this.h - 1 / Souris.FIN);
       this.dx = this.dy = 0; this.aPlacer = true;
     } else if (e.type === 'deplacer') { this.dx += e.dx; this.dy += e.dy; } else { this.vx += e.dx; this.vy += e.dy; }
+    if (!this.libre && e.type !== 'defiler') {
+      const borne = (v, max) => Math.min(max, Math.max(0, v));
+      this.surCurseur(borne(this.x + this.dx, this.l) / this.l, borne(this.y + this.dy, this.h) / this.h);
+    }
     // Un seul paquet par image, même si l'écran envoie plusieurs mouvements.
     if (!this.prevu) { this.prevu = true; requestAnimationFrame(() => this.vider()); }
   }

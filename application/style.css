@@ -61,6 +61,14 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
 .plein-ecran #video { object-position: center top; }
 #surface, #barre { display: none; }
 .en-image #surface { display: block; position: absolute; inset: 0; touch-action: none; overflow: hidden; }
+/* Curseur dessiné par l'app : il suit le doigt sans attendre l'image, puis s'efface
+   à l'arrêt, posé sur celui de la Deck qui a la bonne forme. */
+#curseur {
+  position: absolute; left: 0; top: 0; z-index: 1; overflow: visible; pointer-events: none;
+  fill: #101418; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round;
+  opacity: 0; transition: opacity .15s; will-change: transform;
+}
+.en-image #curseur.visible { opacity: 1; transition: none; }
 #surface .doigt { display: none; }   /* le curseur de la Deck suffit */
 /* Les commandes se rangent dans l'espace libre : sous l'image, à côté, ou repliées dessus */
 .plein-ecran #barre {
@@ -234,15 +242,15 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
   background: var(--clair); color: var(--encre); font-size: 14px;
   display: grid; grid-template-columns: 1fr 1.5fr; gap: 6px 24px; align-content: start;
 }
-#reglages h2 { font-size: 18px; margin-bottom: 4px; }
+#reglages h2 { font-size: 15px; margin-bottom: 2px; }
 #reglages button {
   background: var(--fonction); color: var(--clair); border-radius: 8px;
   padding: 11px 14px; font-weight: 600;
 }
-.boutons { display: grid; grid-template-columns: auto auto auto; gap: 6px; margin: 6px 0 12px; }
+.boutons { display: grid; grid-template-columns: auto auto auto; gap: 6px; margin: 4px 0 8px; }
 #reglages .boutons button { padding: 10px 4px; font-size: 13px; }
 #reglages .bascule {
-  width: 100%; margin: 2px 0 4px; padding-block: 7px; display: flex; align-items: center; justify-content: space-between;
+  width: 100%; margin: 2px 0 3px; padding-block: 6px; display: flex; align-items: center; justify-content: space-between;
 }
 .bascule i {
   width: 44px; height: 26px; margin: -4px 0; border-radius: 13px; background: var(--encre);

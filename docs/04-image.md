@@ -149,6 +149,18 @@ Réglages > **Image tactile**.
 | Tape à deux doigts | Clic droit | Clic droit |
 | Deux doigts qui glissent | Défiler | Défiler |
 
+## Curseur instantané
+
+Le curseur visible dans l'image a toujours un léger retard : il doit faire l'aller-retour
+jusqu'à la Deck. L'app dessine donc le sien, qui suit le doigt aussitôt. Une demi-seconde
+après l'arrêt, il s'efface et laisse voir celui de la Deck, au même endroit et avec sa
+vraie forme (main, barre de texte, redimensionnement).
+
+Pendant un geste rapide, le curseur de la Deck se voit derrière, en retard : KDE l'incruste
+dans l'image et Sunshine ne sait pas l'enlever. Si cela gêne, coupe Réglages > **Curseur
+instantané**. Il ne marche qu'avec « Curseur limité à l'image » : en mode libre, l'app ne
+connaît pas la position du curseur.
+
 ## Clavier seul
 
 Le clavier et le trackpad prennent tout l'écran, pour une Deck branchée à une télé par

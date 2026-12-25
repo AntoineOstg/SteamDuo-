@@ -1,14 +1,15 @@
-import { Clavier } from './clavier.js?v=12';
-import { Trackpad } from './trackpad.js?v=12';
-import { Tactile } from './tactile.js?v=12';
-import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=12';
-import { touche, changerEcran } from './protocole.js?v=12';
+import { Clavier } from './clavier.js?v=13';
+import { Trackpad } from './trackpad.js?v=13';
+import { Tactile } from './tactile.js?v=13';
+import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=13';
+import { touche, changerEcran } from './protocole.js?v=13';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '12';
+const VERSION = '13';
 const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const CLE_PAYSAGE = 'steamduo-paysage-image';
 const CLE_TACTILE = 'steamduo-tactile';
+const CLE_CURSEUR = 'steamduo-curseur-direct';
 const CLE_LIBRE = 'steamduo-curseur-libre';
 const ANCIENNE_CLE = 'steamduo-decalage-pli';
 const installee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -177,7 +178,7 @@ function reglages(ouvert) {
 }
 
 // ── Assemblage ──────────────────────────────────────────────────
-const souris = new Souris((p) => liaison.envoyer(p));
+const souris = new Souris((p) => liaison.envoyer(p), montrerCurseur);
 const CLE_ECONOMIE = 'steamduo-economie';
 let economie = false;
 try { economie = localStorage.getItem(CLE_ECONOMIE) === 'oui'; } catch { /* stockage refusé */ }
@@ -206,15 +207,33 @@ const trackpad = new Trackpad($('trackpad'), { gauche: $('clic-gauche'), droit: 
 // L'image se pilote aussi au doigt : comme un trackpad, ou en touchant directement.
 const surface = new Trackpad($('surface'), {}, geste);
 const tactile = new Tactile($('surface'), surImage, geste);
-/** Point de l'écran → place dans l'image de la Deck, de 0 à 1. */
-function surImage(x, y) {
+/** Où se trouve l'image de la Deck sur l'écran, bandes noires exclues. */
+function cadreImage() {
   const v = $('video'), r = v.getBoundingClientRect(), l0 = v.videoWidth || 1280, h0 = v.videoHeight || 800;
   const k = Math.min(r.width / l0, r.height / h0), l = l0 * k, h = h0 * k;
   // En paysage l'image est posée en haut, sinon sur la charnière (style.css, #video).
   const haut = document.body.classList.contains('plein-ecran') ? r.top : r.bottom - h;
-  const fx = (x - r.left - (r.width - l) / 2) / l, fy = (y - haut) / h;
+  return { x: r.left + (r.width - l) / 2, y: haut, l, h, k };
+}
+/** Point de l'écran → place dans l'image de la Deck, de 0 à 1. */
+function surImage(x, y) {
+  const c = cadreImage(), fx = (x - c.x) / c.l, fy = (y - c.y) / c.h;
   const borne = (f) => Math.min(1, Math.max(0, f));
   return { x: borne(fx), y: borne(fy), dedans: fx > -.01 && fx < 1.01 && fy > -.01 && fy < 1.01 };
+}
+let curseurDirect = true, finCurseur = 0;
+try { curseurDirect = localStorage.getItem(CLE_CURSEUR) !== 'non'; } catch { /* stockage refusé */ }
+const CURSEUR_MS = 500;   // le temps que l'image de la Deck rattrape le doigt
+function montrerCurseur(fx, fy) {
+  if (!curseurDirect || !liaison.reliee) return;
+  const c = cadreImage(), haut = $('haut').getBoundingClientRect(), s = $('curseur');
+  const taille = Math.max(16, 24 * c.k);
+  s.style.width = s.style.height = `${taille}px`;
+  // La pointe du dessin est à 1/24 du bord.
+  s.style.transform = `translate(${c.x - haut.left + fx * c.l - taille / 24}px, ${c.y - haut.top + fy * c.h - taille / 24}px)`;
+  s.classList.add('visible');
+  clearTimeout(finCurseur);
+  finCurseur = setTimeout(() => s.classList.remove('visible'), CURSEUR_MS);
 }
 function choisirTactile(oui) {
   toutRelacher();
@@ -447,6 +466,13 @@ $('haut').addEventListener('pointerdown', (e) => {
   if (e.target !== $('surface') || ($('choix-ecran').hidden && !$('barre').classList.contains('ouverte'))) return;
   e.stopPropagation(); choixEcran(false); menuBarre(false);
 }, true);
+$('curseur-direct').setAttribute('aria-checked', String(curseurDirect));
+$('curseur-direct').addEventListener('click', () => {
+  curseurDirect = !curseurDirect;
+  try { localStorage.setItem(CLE_CURSEUR, curseurDirect ? 'oui' : 'non'); } catch { /* stockage refusé */ }
+  $('curseur-direct').setAttribute('aria-checked', String(curseurDirect));
+  $('curseur').classList.remove('visible');
+});
 for (const b of ['tactile', 'barre-tactile']) $(b).addEventListener('click', () => {
   choisirTactile(!tactile.actif);
   try { localStorage.setItem(CLE_TACTILE, tactile.actif ? 'oui' : 'non'); } catch { /* stockage refusé */ }
