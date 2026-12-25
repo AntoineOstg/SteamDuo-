@@ -4,8 +4,8 @@ PWA qui transforme un iPhone Duo en « ordinateur portable » pour piloter une
 Steam Deck en mode Bureau : l'écran de la Deck en haut, un clavier AZERTY et un
 trackpad en bas.
 
-> **État : étape 5 sur 5. Tout se lance d'un double-clic ou à l'ouverture du mode
-> Bureau. L'étape 5 reste à essayer sur la Deck.**
+> **État : les cinq étapes sont faites. L'accès à distance, ajouté ensuite, est testé en
+> laboratoire et reste à essayer sur la Deck et l'iPhone.**
 
 | Étape | Contenu | État |
 |---|---|---|
@@ -13,11 +13,13 @@ trackpad en bas.
 | 2 | Maquette de l'interface : [docs/02-maquette.md](docs/02-maquette.md) | Validée |
 | 3 | Clavier et trackpad reliés : [docs/03-clavier-et-trackpad.md](docs/03-clavier-et-trackpad.md) | Validée |
 | 4 | Image et choix de l'écran : [docs/04-image.md](docs/04-image.md) | Validée avec la préversion 2026.1222 de Sunshine |
-| 5 | Icône, lancement automatique, désinstallation : [docs/05-lancement.md](docs/05-lancement.md) | Testée en laboratoire, à essayer sur la Deck |
+| 5 | Icône, lancement automatique, désinstallation : [docs/05-lancement.md](docs/05-lancement.md) | Double-clic validé ; mode Jeu et veille à vérifier |
+| + | Accès à distance par Tailscale : [docs/06-acces-a-distance.md](docs/06-acces-a-distance.md) | Testé en laboratoire, à essayer |
 
 ## Règles de sécurité
 
-- Réseau local uniquement, aucune redirection de port, aucun serveur STUN/TURN.
+- Réseau local uniquement par défaut. L'accès à distance, facultatif, passe par un
+  réseau privé Tailscale. Jamais de redirection de port.
 - HTTPS et authentification obligatoires.
 - Aucun secret dans Git : ils sont créés sur la Deck et exclus par `.gitignore`.
 - Aucune commande `sudo` sans explication ni accord préalable.
@@ -38,6 +40,7 @@ n'est activé que si tu réponds oui.
 | `deck/steamduo.sh` | Installe, associe, démarre et désinstalle sur la Deck |
 | `deck/sunshine-preversion.sh` | Installe ou retire la préversion corrigée de Sunshine |
 | `serveur/` | Serveur compilé, son empreinte, le correctif et le script de construction |
+| `tunnel/` | Tunnel Tailscale limité aux ports de SteamDuo : code, programme et empreinte |
 | `outils/` | Tests automatiques |
 
 ## Désinstallation
@@ -57,4 +60,6 @@ SteamDuo sur l'iPhone.
 Le projet contient une version modifiée de
 [moonlight-web-stream](https://github.com/MrCreativ3001/moonlight-web-stream)
 et est donc distribué sous GPL-3.0-or-later. Source du serveur : commit `ba592cac`
-d'origine, plus `serveur/steamduo.patch`.
+d'origine, plus `serveur/steamduo.patch`. Le tunnel utilise la bibliothèque
+[Tailscale](https://github.com/tailscale/tailscale) (BSD 3-Clause, © Tailscale Inc &
+contributors).

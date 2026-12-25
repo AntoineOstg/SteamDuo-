@@ -56,7 +56,8 @@ L'icône est dessinée par `outils/icone.py` et rendue par `outils/icone.cjs`.
 
 ## Si ça coince
 
-- **« L'adresse de la Deck a changé »** : le certificat est lié à l'adresse. Réserve
+- **« L'adresse de la Deck a changé »** : le certificat est lié à l'adresse. L'[accès à
+  distance](06-acces-a-distance.md) supprime ce problème. Sinon, réserve
   `192.168.1.98` à la Deck dans ta box (bail DHCP fixe), ou relance `installer` puis
   `certificat`.
 - **« Sunshine ne répond pas »** : KDE attend peut-être que tu choisisses un écran.

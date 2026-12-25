@@ -1,4 +1,4 @@
-import * as P from './protocole.js?v=8';
+import * as P from './protocole.js?v=9';
 
 const API = 'api';
 
@@ -16,7 +16,7 @@ async function appeler(chemin, { methode = 'GET', json, corps, type, delai = 150
       body: json ? JSON.stringify(json) : corps, signal: AbortSignal.timeout(delai), ...reste,
     });
   } catch {
-    throw new Souci('La Deck ne répond pas. Vérifie qu’elle est allumée, que SteamDuo tourne et que l’iPhone est sur le même Wi-Fi.');
+    throw new Souci('La Deck ne répond pas. Vérifie qu’elle est allumée, que SteamDuo tourne et que l’iPhone est sur le même Wi-Fi, ou que Tailscale y est activé.');
   }
   // 409 et 400 : ancienne session inconnue du serveur
   if (r.status === 401) throw new Souci('Entre la phrase de passe.', true);
@@ -163,6 +163,7 @@ export class Liaison {
     return v && {
       largeur: v.frameWidth ?? 0, hauteur: v.frameHeight ?? 0, images: Math.round(v.framesPerSecond ?? 0),
       perdus: v.packetsLost ?? 0, reseau: Math.round((voie?.currentRoundTripTime ?? 0) * 1000),
+      recus: v.bytesReceived ?? 0,
       tampon: v.jitterBufferEmittedCount ? Math.round(v.jitterBufferDelay / v.jitterBufferEmittedCount * 1000) : 0,
     };
   }

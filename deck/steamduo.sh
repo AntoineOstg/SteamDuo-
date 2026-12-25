@@ -9,7 +9,8 @@ PORT=8443            # HTTPS (TCP)
 PORT_CERTIFICAT=8124 # seulement pendant « certificat »
 PORT_REGLAGE=18443   # seulement pendant l'installation, sur 127.0.0.1
 UDP_MIN=47800 UDP_MAX=47809
-SERVEUR_PID='' TRAVAIL='' FENETRE=''
+DISTANCE=$DONNEES/distance   # accès à distance (Tailscale), s'il est activé
+SERVEUR_PID='' TUNNEL_PID='' TRAVAIL='' FENETRE=''
 SUNSHINE=dev.lizardbyte.app.Sunshine
 UNITES=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 AUTODEMARRAGE=${XDG_CONFIG_HOME:-$HOME/.config}/autostart/steamduo.desktop
@@ -25,6 +26,7 @@ erreur() {
 }
 nettoyer() {
   if [[ -n $SERVEUR_PID ]]; then kill "$SERVEUR_PID" 2>/dev/null || true; wait "$SERVEUR_PID" 2>/dev/null || true; fi
+  arreter_tunnel
   if [[ -n $TRAVAIL ]]; then rm -rf -- "$TRAVAIL"; fi
 }
 trap nettoyer EXIT
@@ -38,21 +40,26 @@ adresse_locale() {
     *) erreur "pas d'adresse de réseau local (trouvé : « ${ip:-rien} »). Vérifie le Wi-Fi et coupe un éventuel VPN." ;;
   esac
 }
+distant() { [[ -s $DISTANCE/adresse ]]; }
+# À distance, le serveur n'écoute que sur la Deck elle-même : seul le tunnel l'atteint.
+ecoute() { if distant; then printf 127.0.0.1; else cat "$DONNEES/adresse"; fi; }
 installe() { [[ -f $DONNEES/config.json ]] || erreur "SteamDuo n'est pas installé. Lance d'abord : steamduo.sh installer"; }
 port_libre() { ! (exec 3<>"/dev/tcp/$1/$2") 2>/dev/null; }
 
 # ── Configuration ───────────────────────────────────────────────
-# ecrire_config fichier adresse port premier_compte(true|false) https(true|false)
+# ecrire_config fichier adresse port premier_compte(true|false) https(true|false) [adresse Tailscale]
 ecrire_config() {
-  python3 -I - "$@" "$DONNEES" "$UDP_MIN" "$UDP_MAX" <<'PY'
+  python3 -I - "$1" "$2" "$3" "$4" "$5" "${6:-}" "$DONNEES" "$UDP_MIN" "$UDP_MAX" <<'PY'
 import json, os, sys
-fichier, ip, port, premier, https, d, umin, umax = sys.argv[1:]
+fichier, ip, port, premier, https, tunnel, d, umin, umax = sys.argv[1:]
 https = https == "true"
 config = {
     "data_storage": {"type": "json", "path": f"{d}/data.json",
                      "session_expiration_check_interval": {"secs": 300, "nanos": 0}},
-    # Aucun serveur STUN/TURN : la liaison ne peut se faire qu'en local.
-    "webrtc": {"ice_servers": [], "include_loopback_candidates": False,
+    # Aucun serveur STUN/TURN : la liaison se fait en local, ou par le tunnel Tailscale.
+    # Avec le tunnel, la vidéo part de 127.0.0.1 et l'iPhone la demande à l'adresse Tailscale.
+    "webrtc": {"ice_servers": [], "include_loopback_candidates": bool(tunnel),
+               "nat_1to1": {"ips": [tunnel], "ice_candidate_type": "host"} if tunnel else None,
                "port_range": {"min": int(umin), "max": int(umax)}},
     "web_server": {
         "bind_address": f"{ip}:{port}",
@@ -72,6 +79,21 @@ os.replace(fichier + ".tmp", fichier)
 PY
 }
 
+garder_certificat() { # un exemplaire par adresse, pour revenir en arrière sans toucher à l'iPhone
+  local d; d=$DONNEES/certificats/$(cat "$DONNEES/adresse")
+  mkdir -p -- "$d"; cp -- "$DONNEES/serveur.key" "$DONNEES/serveur.crt" "$DONNEES/steamduo-autorite.crt" "$d/"
+}
+utiliser_certificat() {
+  local ip=$1 d=$DONNEES/certificats/$1
+  if [[ -f $DONNEES/serveur.crt && -f $DONNEES/adresse ]]; then
+    [[ $(cat "$DONNEES/adresse") != "$ip" ]] || return 0
+    garder_certificat
+  fi
+  if [[ -f $d/serveur.key ]] && openssl verify -CAfile "$d/steamduo-autorite.crt" "$d/serveur.crt" >/dev/null 2>&1; then
+    cp -- "$d/serveur.key" "$d/serveur.crt" "$d/steamduo-autorite.crt" "$DONNEES/"
+    printf '%s' "$ip" > "$DONNEES/adresse"; dire "Certificat déjà connu, repris pour $ip"
+  else creer_certificat "$ip"; dire "Certificat créé pour $ip : lance « certificat » pour l'iPhone"; fi
+}
 creer_certificat() {
   local ip=$1
   TRAVAIL=$(mktemp -d)
@@ -164,11 +186,31 @@ creer_compte() { # affiche la phrase une seule fois
   dire 'Enregistre-la dans les mots de passe de ton iPhone à la première connexion.'
 }
 
+config_finale() {
+  local t=''; if distant; then t=$(cat "$DISTANCE/adresse"); fi
+  ecrire_config "$DONNEES/config.json" "$(ecoute)" "$PORT" false true "$t"
+}
+
+# ── Tunnel Tailscale ────────────────────────────────────────────
+lancer_tunnel() {
+  rm -f -- "$DISTANCE/etat.json"
+  "$DONNEES/programme/steamduo-tunnel" -dossier "$DISTANCE" -https "$PORT" -certificat "$PORT_CERTIFICAT" \
+    -udp-min "$UDP_MIN" -udp-max "$UDP_MAX" -coordination "${STEAMDUO_COORDINATION:-}" 2> "$DISTANCE/tunnel.log" &
+  TUNNEL_PID=$!
+}
+arreter_tunnel() {
+  [[ -n $TUNNEL_PID ]] || return 0
+  kill "$TUNNEL_PID" 2>/dev/null || true; wait "$TUNNEL_PID" 2>/dev/null || true; TUNNEL_PID=''
+}
+etat_tunnel() { # etat | adresse | lien
+  python3 -Ic 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2], ""))' "$DISTANCE/etat.json" "$1" 2>/dev/null || true
+}
+
 # ── Commandes ───────────────────────────────────────────────────
 installer() {
   [[ $(id -u) != 0 || -n ${STEAMDUO_ESSAI:-} ]] || erreur "lance ce script sans sudo."
   local o; for o in python3 openssl sha256sum gzip ip; do command -v "$o" >/dev/null || erreur "il manque « $o »."; done
-  local ip; ip=$(adresse_locale)
+  local ip; if distant; then ip=$(cat "$DISTANCE/adresse"); else ip=$(adresse_locale); fi
 
   titre 'Programme'
   mkdir -p -- "$DONNEES/programme"
@@ -177,18 +219,19 @@ installer() {
   chmod 700 "$DONNEES/programme/serveur.neuf"
   "$DONNEES/programme/serveur.neuf" --version >/dev/null || erreur 'ce SteamOS ne peut pas lancer le serveur.'
   mv -f -- "$DONNEES/programme/serveur.neuf" "$DONNEES/programme/steamduo-serveur"
+  (cd "$ICI/tunnel" && sha256sum --quiet -c steamduo-tunnel.gz.sha256) || erreur 'empreinte SHA-256 incorrecte : fichier abîmé ou modifié.'
+  gzip -dc "$ICI/tunnel/steamduo-tunnel.gz" > "$DONNEES/programme/tunnel.neuf"
+  chmod 700 "$DONNEES/programme/tunnel.neuf"; mv -f -- "$DONNEES/programme/tunnel.neuf" "$DONNEES/programme/steamduo-tunnel"
   rm -rf -- "$DONNEES/programme/static"
   cp -r -- "$ICI/application" "$DONNEES/programme/static"
   cp -- "$ICI/deck/steamduo.sh" "$DONNEES/steamduo.sh.neuf"
   chmod 700 "$DONNEES/steamduo.sh.neuf"; mv -f -- "$DONNEES/steamduo.sh.neuf" "$DONNEES/steamduo.sh"
   dire "Copié dans $DONNEES"
 
-  if [[ ! -f $DONNEES/serveur.crt || $(cat "$DONNEES/adresse" 2>/dev/null) != "$ip" ]]; then
-    creer_certificat "$ip"; dire "Certificat créé pour $ip"
-  fi
+  utiliser_certificat "$ip"
   if [[ ! -f $DONNEES/config.json ]]; then rm -f -- "$DONNEES/data.json"; creer_compte; fi
   # Écrit en dernier : le compte existe, plus personne ne peut en créer.
-  ecrire_config "$DONNEES/config.json" "$ip" "$PORT" false true
+  config_finale
 
   creer_raccourcis
   [[ $(cat "$DONNEES/automatique" 2>/dev/null) != oui ]] || automatique oui >/dev/null
@@ -221,6 +264,10 @@ associer() {
 certificat() {
   installe
   local ip; ip=$(cat "$DONNEES/adresse")
+  if distant; then
+    if [[ $(etat_tunnel etat) != Running ]]; then lancer_tunnel; attendre_tunnel 30 || erreur 'Tailscale ne répond pas. Vérifie Internet, puis relance.'; fi
+    dire "Sur l'iPhone, ouvre l'app Tailscale et active-la avant de continuer."
+  fi
   TRAVAIL=$(mktemp -d); cp -- "$DONNEES/steamduo-autorite.crt" "$TRAVAIL/steamduo.crt"
   titre "Sur l'iPhone, dans Safari"
   dire "  http://$ip:$PORT_CERTIFICAT/steamduo.crt"
@@ -229,7 +276,66 @@ certificat() {
   openssl x509 -in "$TRAVAIL/steamduo.crt" -noout -fingerprint -sha256 | sed 's/.*=/  /'
   dire; dire 'Quand le profil est téléchargé, reviens ici et appuie sur Ctrl+C.'
   # Ce dossier temporaire ne contient que le certificat public.
-  (cd "$TRAVAIL" && python3 -Im http.server "$PORT_CERTIFICAT" --bind "$ip") || true
+  (cd "$TRAVAIL" && python3 -Im http.server "$PORT_CERTIFICAT" --bind "$(ecoute)") || true
+}
+
+# ── Accès à distance ────────────────────────────────────────────
+attendre_tunnel() { # secondes ; affiche le lien de connexion s'il en faut un
+  local i lien vu=''
+  for ((i = 0; i < $1; i++)); do
+    kill -0 "$TUNNEL_PID" 2>/dev/null || { cat "$DISTANCE/tunnel.log" >&2; return 1; }
+    if [[ $(etat_tunnel etat) == Running && -n $(etat_tunnel adresse) ]]; then return 0; fi
+    lien=$(etat_tunnel lien)
+    if [[ -n $lien && $lien != "$vu" ]]; then
+      vu=$lien
+      titre 'Relie la Deck à ton compte Tailscale'
+      dire "  $lien"
+      dire "Ouvre ce lien et connecte-toi avec le même compte que sur l'iPhone. J'attends (5 minutes au plus)…"
+      if command -v xdg-open >/dev/null; then (xdg-open "$lien" >/dev/null 2>&1 &); fi
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+distance() {
+  installe
+  [[ ${1:-} == oui || ${1:-} == non ]] || erreur 'précise : distance oui, ou distance non'
+  local ip actif='' rep
+  if [[ $1 == oui ]]; then
+    dire "SteamDuo ne sera plus joignable que par ton réseau privé Tailscale, à la maison"
+    dire "comme ailleurs. Rien n'est ouvert sur ta box, et la phrase de passe reste exigée."
+  else
+    distant || { dire "L'accès à distance n'est pas activé."; return; }
+    dire 'SteamDuo ne sera plus joignable que sur le Wi-Fi de la Deck.'
+  fi
+  read -rp 'Continuer ? [o/N] ' rep
+  [[ $rep == [oO] ]] || { dire 'Rien de changé.'; return; }
+  [[ $1 == oui ]] || ip=$(adresse_locale)
+  if systemctl --user is-active --quiet steamduo.service 2>/dev/null; then actif=1; systemctl --user stop steamduo.service; fi
+  port_libre "$(ecoute)" "$PORT" || erreur 'SteamDuo tourne encore dans une fenêtre Konsole : ferme-la.'
+  if [[ $1 == oui ]]; then
+    mkdir -p -- "$DISTANCE"
+    lancer_tunnel
+    if ! attendre_tunnel "${STEAMDUO_ATTENTE:-300}"; then
+      [[ -z $actif ]] || systemctl --user start steamduo.service
+      erreur 'pas de liaison avec Tailscale. Rien de changé : relance « distance oui ».'
+    fi
+    ip=$(etat_tunnel adresse); arreter_tunnel
+    printf '%s' "$ip" > "$DISTANCE/adresse"
+  else
+    oublier_tailscale; rm -rf -- "${DISTANCE:?}"
+  fi
+  utiliser_certificat "$ip"
+  config_finale
+  [[ -z $actif ]] || systemctl --user start steamduo.service
+  titre "Adresse de SteamDuo pour l'iPhone : https://$ip:$PORT"
+}
+oublier_tailscale() {
+  [[ -d $DISTANCE/tailscale ]] || return 0
+  timeout 30 "$DONNEES/programme/steamduo-tunnel" -dossier "$DISTANCE" -coordination "${STEAMDUO_COORDINATION:-}" -oublier 2>/dev/null \
+    || dire "La Deck n'a pas pu prévenir Tailscale."
+  dire 'Retire « steamduo » de ta liste : https://login.tailscale.com/admin/machines'
 }
 
 # ── Icône, services et démarrage automatique ────────────────────
@@ -350,14 +456,14 @@ annoncer() {
 lancer() {
   FENETRE=1
   installe
-  local auto='' ip attendu i; [[ ${1:-} != --auto ]] || auto=1
+  local auto='' ip attendu i j; [[ ${1:-} != --auto ]] || auto=1
   attendu=$(cat "$DONNEES/adresse")
   # À l'ouverture de session, le Wi-Fi peut arriver après nous.
-  if [[ -n $auto ]]; then
+  if [[ -n $auto ]] && ! distant; then
     for ((i = 0; i < 30; i++)); do [[ $(FENETRE='' adresse_locale 2>/dev/null || true) != "$attendu" ]] || break; sleep 1; done
   fi
-  ip=$(adresse_locale)
-  [[ $ip == "$attendu" ]] || erreur "L'adresse de la Deck a changé : $ip au lieu de $attendu. Relance « installer » depuis le dossier téléchargé, puis « certificat »."
+  if distant; then ip=$(ecoute); else ip=$(adresse_locale); fi
+  distant || [[ $ip == "$attendu" ]] || erreur "L'adresse de la Deck a changé : $ip au lieu de $attendu. Relance « installer » depuis le dossier téléchargé, puis « certificat »."
 
   if [[ -z $auto ]] && ! port_libre "$ip" "$PORT" && sunshine_repond; then
     if command -v kdialog >/dev/null && kdialog --title SteamDuo --yes-label 'Arrêter' --no-label 'Laisser tourner' \
@@ -376,6 +482,10 @@ lancer() {
   fi
   for ((i = 0; i < ${STEAMDUO_ATTENTE:-60}; i++)); do
     if ! port_libre "$ip" "$PORT" && sunshine_repond; then
+      if distant; then
+        for ((j = 0; j < 20; j++)); do [[ $(etat_tunnel etat) != Running ]] || break; sleep 1; done
+        [[ $(etat_tunnel etat) == Running ]] || erreur 'SteamDuo tourne, mais Tailscale ne répond pas. Vérifie Internet. Si ça dure : clic droit > Diagnostic.'
+      fi
       annoncer "Prêt. Ouvre SteamDuo sur l'iPhone."; return
     fi
     ! systemctl --user is-failed --quiet steamduo.service steamduo-sunshine.service 2>/dev/null || break
@@ -390,21 +500,25 @@ arreter() {
   systemctl --user stop steamduo.service 2>/dev/null || true
   # Un Sunshine ouvert par toi ou par son propre service reste ouvert.
   systemctl --user stop steamduo-sunshine.service 2>/dev/null || true
-  port_libre "$(cat "$DONNEES/adresse")" "$PORT" || erreur 'SteamDuo tourne encore dans une fenêtre Konsole : ferme-la.'
+  port_libre "$(ecoute)" "$PORT" || erreur 'SteamDuo tourne encore dans une fenêtre Konsole : ferme-la.'
   annoncer 'SteamDuo est arrêté.'
 }
 
 demarrer() {
   installe
-  local ip; ip=$(adresse_locale)
-  [[ $ip == "$(cat "$DONNEES/adresse")" ]] || erreur "l'adresse de la Deck a changé ($ip). Relance « installer » depuis le dossier téléchargé, puis « certificat »."
+  local ip fin=0; if distant; then ip=$(ecoute); else ip=$(adresse_locale); fi
+  distant || [[ $ip == "$(cat "$DONNEES/adresse")" ]] || erreur "l'adresse de la Deck a changé ($ip). Relance « installer » depuis le dossier téléchargé, puis « certificat »."
   port_libre "$ip" "$PORT" || erreur "le port $PORT est déjà pris : SteamDuo tourne peut-être déjà."
-  titre "SteamDuo tourne : https://$ip:$PORT"
+  titre "SteamDuo tourne : https://$(cat "$DONNEES/adresse"):$PORT"
   [[ ! -t 1 ]] || dire 'Garde cette fenêtre ouverte. Ctrl+C pour arrêter.'
   cd "$DONNEES/programme"
   ./steamduo-serveur --config-path "$DONNEES/config.json" &
   SERVEUR_PID=$!
-  wait "$SERVEUR_PID"
+  if ! distant; then wait "$SERVEUR_PID"; return; fi
+  lancer_tunnel
+  # Si l'un des deux s'arrête, on sort en erreur : le service relance l'ensemble.
+  wait -n "$SERVEUR_PID" "$TUNNEL_PID" || fin=$?
+  return $((fin ? fin : 1))
 }
 
 diagnostic() {
@@ -413,11 +527,17 @@ diagnostic() {
   bon() { printf '  \033[32mOK\033[0m   %s\n' "$*"; }
   pas() { printf '  \033[31mNON\033[0m  %s\n' "$*"; }
   titre 'SteamDuo'
-  [[ $(adresse_locale) == "$ip" ]] && bon "adresse $ip" || pas "l'adresse de la Deck n'est plus $ip : relance « installer », puis « certificat »"
-  openssl verify -CAfile "$DONNEES/steamduo-autorite.crt" "$DONNEES/serveur.crt" >/dev/null 2>&1 && bon 'certificat valide' || pas 'certificat expiré : supprime serveur.crt, relance « installer », puis « certificat »'
-  if port_libre "$ip" "$PORT"; then pas 'SteamDuo ne tourne pas : double-clique sur son icône'
+  if distant; then
+    case $(etat_tunnel etat) in
+      Running) bon "accès à distance par Tailscale, adresse $ip" ;;
+      NeedsLogin) pas "Tailscale demande une nouvelle connexion : $(etat_tunnel lien)" ;;
+      *) pas "Tailscale n'est pas relié : vérifie qu'Internet marche et que SteamDuo tourne"; tail -3 "$DISTANCE/tunnel.log" 2>/dev/null || true ;;
+    esac
+  else [[ $(adresse_locale) == "$ip" ]] && bon "adresse $ip" || pas "l'adresse de la Deck n'est plus $ip : relance « installer », puis « certificat »"; fi
+  openssl verify -CAfile "$DONNEES/steamduo-autorite.crt" "$DONNEES/serveur.crt" >/dev/null 2>&1 && bon 'certificat valide' || pas 'certificat expiré : supprime $DONNEES/serveur.crt, relance « installer », puis « certificat »'
+  if port_libre "$(ecoute)" "$PORT"; then pas 'SteamDuo ne tourne pas : double-clique sur son icône'
   else
-    code=$(curl -s -m 5 --noproxy '*' --cacert "$DONNEES/steamduo-autorite.crt" -o /dev/null -w '%{http_code}' "https://$ip:$PORT/" || true)
+    code=$(curl -s -m 5 --noproxy '*' --cacert "$DONNEES/steamduo-autorite.crt" --connect-to "::$(ecoute):$PORT" -o /dev/null -w '%{http_code}' "https://$ip:$PORT/" || true)
     [[ $code == 200 ]] && bon 'SteamDuo tourne et répond en HTTPS' || pas "SteamDuo répond mal (code $code)"
   fi
   titre 'Sunshine'
@@ -474,8 +594,7 @@ ecrans() {
 
 mot_de_passe() {
   installe
-  local ip; ip=$(cat "$DONNEES/adresse")
-  port_libre "$ip" "$PORT" || erreur "arrête d'abord SteamDuo : steamduo.sh arreter"
+  port_libre "$(ecoute)" "$PORT" || erreur "arrête d'abord SteamDuo : steamduo.sh arreter"
   dire 'Le compte est recréé : il faudra aussi refaire « associer ».'
   rm -f -- "$DONNEES/data.json"
   creer_compte
@@ -489,18 +608,19 @@ desinstaller() {
   read -rp 'Continuer ? [o/N] ' rep
   [[ $rep == [oO] ]] || { dire 'Rien de supprimé.'; return; }
   [[ ! -f $DONNEES/adresse ]] || arreter
+  oublier_tailscale
   rm -f -- "$icone" "$MENU" "$AUTODEMARRAGE" "$UNITES/steamduo.service" "$UNITES/steamduo-sunshine.service"
   systemctl --user daemon-reload 2>/dev/null || true
   rm -rf -- "$DONNEES"
   dire 'Supprimé de la Deck. Il reste :'
   dire '  - Sunshine : https://localhost:47990 > Troubleshooting > Unpair, pour « SteamDuo »'
   dire "  - iPhone : Réglages > Général > VPN et gestion de l'appareil > SteamDuo > Supprimer"
-  dire "  - iPhone : l'icône SteamDuo"
+  dire "  - iPhone : l'icône SteamDuo, et l'app Tailscale si tu ne t'en sers pas ailleurs"
 }
 
 case ${1:-} in
-  installer|associer|certificat|lancer|arreter|automatique|demarrer|diagnostic|ecrans|desinstaller) "$@" ;;
+  installer|associer|certificat|distance|lancer|arreter|automatique|demarrer|diagnostic|ecrans|desinstaller) "$@" ;;
   mot-de-passe) mot_de_passe ;;
-  *) dire 'Usage : steamduo.sh installer | associer | certificat | lancer | arreter | automatique oui|non'
-     dire '                   | demarrer | ecrans | diagnostic | mot-de-passe | desinstaller'; exit 2 ;;
+  *) dire 'Usage : steamduo.sh installer | associer | certificat | distance oui|non | lancer | arreter'
+     dire '                   | automatique oui|non | demarrer | ecrans | diagnostic | mot-de-passe | desinstaller'; exit 2 ;;
 esac

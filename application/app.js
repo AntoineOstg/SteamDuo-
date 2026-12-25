@@ -1,10 +1,10 @@
-import { Clavier } from './clavier.js?v=8';
-import { Trackpad } from './trackpad.js?v=8';
-import { Liaison, Souris, Souci, dejaConnecte, seConnecter, seDeconnecter } from './liaison.js?v=8';
-import { touche, changerEcran } from './protocole.js?v=8';
+import { Clavier } from './clavier.js?v=9';
+import { Trackpad } from './trackpad.js?v=9';
+import { Liaison, Souris, Souci, dejaConnecte, seConnecter, seDeconnecter } from './liaison.js?v=9';
+import { touche, changerEcran } from './protocole.js?v=9';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '8';
+const VERSION = '9';
 const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const CLE_LIBRE = 'steamduo-curseur-libre';
 const ANCIENNE_CLE = 'steamduo-decalage-pli';
@@ -110,6 +110,7 @@ function mesurer() {
     'Liaison': liaison.reliee ? 'ouverte' : 'fermée',
     'Image reçue': stats ? `${stats.largeur} × ${stats.hauteur}, ${stats.images} par seconde` : 'aucune',
     'Attente': stats ? `réseau ${stats.reseau} ms, tampon ${stats.tampon} ms` : 'inconnue',
+    'Débit': stats?.debit != null ? `${stats.debit.toFixed(1).replace('.', ',')} Mbit/s` : 'inconnu',
     'Paquets perdus': stats ? String(stats.perdus) : 'inconnu',
     'Doigts en même temps': String(maxDoigts),
     'Ouverte depuis': installee ? 'l’écran d’accueil' : 'le navigateur',
@@ -129,12 +130,24 @@ function reglages(ouvert) {
   disposer();
   clearInterval(suivi);
   if (!ouvert) return;
-  const lire = async () => { stats = await liaison.mesures().catch(() => null); mesurer(); };
+  let avant = null;
+  const lire = async () => {
+    stats = await liaison.mesures().catch(() => null);
+    const t = performance.now();
+    if (stats && avant && stats.recus >= avant.recus) stats.debit = (stats.recus - avant.recus) * 8 / (t - avant.t) / 1000;
+    avant = stats && { recus: stats.recus, t };
+    mesurer();
+  };
   lire(); suivi = setInterval(lire, 1000);
 }
 
 // ── Assemblage ──────────────────────────────────────────────────
 const souris = new Souris((p) => liaison.envoyer(p));
+const CLE_ECONOMIE = 'steamduo-economie';
+let economie = false;
+try { economie = localStorage.getItem(CLE_ECONOMIE) === 'oui'; } catch { /* stockage refusé */ }
+// Loin de la maison : environ quatre fois moins de données, et 30 images demandées au lieu de 60.
+const qualite = () => (economie ? { images: 30, debit: 3500 } : {});
 try { souris.libre = localStorage.getItem(CLE_LIBRE) === 'oui'; } catch { /* stockage refusé */ }
 
 const clavier = new Clavier($('clavier'), ({ code, bas }) => {
@@ -260,7 +273,7 @@ async function demarrer() {
   oublierImage();
   montrer('Liaison en cours', 'SteamDuo cherche la Deck.');
   try {
-    if (await dejaConnecte()) await liaison.ouvrir(); else demanderPhrase();
+    if (await dejaConnecte()) await liaison.ouvrir(qualite()); else demanderPhrase();
   } catch (e) {
     echec(e instanceof Souci ? e.message : `Erreur inattendue : ${e.message}`);
   }
@@ -273,7 +286,7 @@ $('connexion').addEventListener('submit', async (e) => {
   try {
     await seConnecter($('phrase').value.trim());
     $('phrase').value = ''; $('phrase').blur();
-    await liaison.ouvrir();
+    await liaison.ouvrir(qualite());
   } catch (err) { demanderPhrase(err.message); }
   b.disabled = false;
 });
@@ -359,6 +372,14 @@ $('limiter').addEventListener('click', () => {
   $('limiter').setAttribute('aria-checked', String(!souris.libre));
 });
 $('limiter').setAttribute('aria-checked', String(!souris.libre));
+$('economiser').addEventListener('click', () => {
+  economie = !economie;
+  try { localStorage.setItem(CLE_ECONOMIE, economie ? 'oui' : 'non'); } catch { /* stockage refusé */ }
+  $('economiser').setAttribute('aria-checked', String(economie));
+  // La qualité se choisit à l'ouverture : on rouvre la session.
+  if (liaison.reliee) { toutRelacher(); essais = 0; demarrer(); }
+});
+$('economiser').setAttribute('aria-checked', String(economie));
 
 // Le trait suit le doigt ; la position est gardée sur l'appareil.
 let prise = null;

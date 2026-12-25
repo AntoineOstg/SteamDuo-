@@ -468,6 +468,41 @@ index a66a6a4..c06c639 100644
  pub mod role;
  pub mod settings;
  pub mod stream;
+diff --git a/src/api/stream/webrtc/mod.rs b/src/api/stream/webrtc/mod.rs
+index 49c4180..b87ec26 100644
+--- a/src/api/stream/webrtc/mod.rs
++++ b/src/api/stream/webrtc/mod.rs
+@@ -357,13 +357,20 @@ pub async fn webrtc_post(
+     )
+     .expect("register default interceptors");
+ 
++    // SteamDuo : derrière le tunnel, le serveur n'écoute que sur 127.0.0.1. La vidéo
++    // aussi, sinon la bibliothèque saute cette adresse et ouvre toutes les autres.
++    let ecoute = match app.config().web_server.bind_address.ip() {
++        std::net::IpAddr::V4(ip) if ip.is_loopback() => ip,
++        _ => Ipv4Addr::UNSPECIFIED,
++    };
++
+     // Find available port
+     let port = if let Some(PortRange { min, max }) = app.config().webrtc.port_range {
+         let mut valid_port = None;
+ 
+         // Try to bind a udp socket to see if the port is available
+         for port in min..=max {
+-            let addr = SocketAddrV4::new(Ipv4Addr::new(0, 0, 0, 0), port);
++            let addr = SocketAddrV4::new(ecoute, port);
+ 
+             if UdpSocket::bind(addr).await.is_ok() {
+                 valid_port = Some(port);
+@@ -383,7 +390,7 @@ pub async fn webrtc_post(
+     } else {
+         0
+     };
+-    let local_addrs = vec![SocketAddr::new(Ipv4Addr::new(0, 0, 0, 0).into(), port)];
++    let local_addrs = vec![SocketAddr::new(ecoute.into(), port)];
+ 
+     // Initialize senders and receivers for events
+     let (on_data_channel_sender, on_data_channel) =
 diff --git a/src/app/auth.rs b/src/app/auth.rs
 index 2e64fbc..6765799 100644
 --- a/src/app/auth.rs
