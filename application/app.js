@@ -1,15 +1,16 @@
-import { Clavier } from './clavier.js?v=13';
-import { Trackpad } from './trackpad.js?v=13';
-import { Tactile } from './tactile.js?v=13';
-import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=13';
-import { touche, changerEcran } from './protocole.js?v=13';
+import { Clavier } from './clavier.js?v=14';
+import { Trackpad } from './trackpad.js?v=14';
+import { Tactile } from './tactile.js?v=14';
+import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=14';
+import { touche, changerEcran } from './protocole.js?v=14';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '13';
+const VERSION = '14';
 const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const CLE_PAYSAGE = 'steamduo-paysage-image';
 const CLE_TACTILE = 'steamduo-tactile';
 const CLE_CURSEUR = 'steamduo-curseur-direct';
+const CLE_POUCES = 'steamduo-alt-tab';
 const CLE_LIBRE = 'steamduo-curseur-libre';
 const ANCIENNE_CLE = 'steamduo-decalage-pli';
 const installee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -221,6 +222,31 @@ function surImage(x, y) {
   const borne = (f) => Math.min(1, Math.max(0, f));
   return { x: borne(fx), y: borne(fy), dedans: fx > -.01 && fx < 1.01 && fy > -.01 && fy < 1.01 };
 }
+// Alt et Tab restent enfoncés aussi longtemps que le pouce.
+const pouces = new Map();   // code → { bouton, pointerId }
+function pouce(bouton, code) {
+  bouton.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (pouces.has(code)) return;
+    try { bouton.setPointerCapture(e.pointerId); } catch { /* déjà levé */ }
+    souris.vider();          // un geste en attente part avant la touche
+    pouces.set(code, { bouton, id: e.pointerId });
+    bouton.classList.add('enfoncee');
+    liaison.envoyer(touche(code, true));
+  });
+  const lever = (e) => { if (pouces.get(code)?.id === e.pointerId) relacherPouce(code); };
+  bouton.addEventListener('pointerup', lever);
+  bouton.addEventListener('pointercancel', lever);
+}
+function relacherPouce(code) {
+  pouces.get(code).bouton.classList.remove('enfoncee');
+  pouces.delete(code);
+  souris.vider();
+  liaison.envoyer(touche(code, false));
+}
+function relacherPouces() { for (const code of [...pouces.keys()]) relacherPouce(code); }
+pouce($('pouce-alt'), 'AltLeft'); pouce($('pouce-tab'), 'Tab');
+
 let curseurDirect = true, finCurseur = 0;
 try { curseurDirect = localStorage.getItem(CLE_CURSEUR) !== 'non'; } catch { /* stockage refusé */ }
 const CURSEUR_MS = 500;   // le temps que l'image de la Deck rattrape le doigt
@@ -243,7 +269,7 @@ function choisirTactile(oui) {
 }
 
 // Aucune touche ne doit rester enfoncée sur la Deck.
-const toutRelacher = () => { clavier.toutRelacher(); trackpad.toutRelacher(); surface.toutRelacher(); tactile.toutRelacher(); };
+const toutRelacher = () => { clavier.toutRelacher(); trackpad.toutRelacher(); surface.toutRelacher(); tactile.toutRelacher(); relacherPouces(); };
 let tactileChoisi = false;
 try { tactileChoisi = localStorage.getItem(CLE_TACTILE) === 'oui'; } catch { /* stockage refusé */ }
 choisirTactile(tactileChoisi);
@@ -466,6 +492,18 @@ $('haut').addEventListener('pointerdown', (e) => {
   if (e.target !== $('surface') || ($('choix-ecran').hidden && !$('barre').classList.contains('ouverte'))) return;
   e.stopPropagation(); choixEcran(false); menuBarre(false);
 }, true);
+function choisirPouces(oui) {
+  relacherPouces();
+  document.body.classList.toggle('pouces', oui);
+  $('pouces').setAttribute('aria-checked', String(oui));
+  $('barre-pouces').setAttribute('aria-pressed', String(oui));
+}
+try { choisirPouces(localStorage.getItem(CLE_POUCES) === 'oui'); } catch { /* stockage refusé */ }
+for (const b of ['pouces', 'barre-pouces']) $(b).addEventListener('click', () => {
+  const oui = !document.body.classList.contains('pouces');
+  choisirPouces(oui);
+  try { localStorage.setItem(CLE_POUCES, oui ? 'oui' : 'non'); } catch { /* stockage refusé */ }
+});
 $('curseur-direct').setAttribute('aria-checked', String(curseurDirect));
 $('curseur-direct').addEventListener('click', () => {
   curseurDirect = !curseurDirect;

@@ -61,6 +61,21 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
 .plein-ecran #video { object-position: center top; }
 #surface, #barre { display: none; }
 .en-image #surface { display: block; position: absolute; inset: 0; touch-action: none; overflow: hidden; }
+/* Alt sous le pouce gauche, Tab sous le pouce droit, par-dessus l'image */
+.pouce { display: none; }
+.pouces.plein-ecran:not(.avec-clavier) .en-image .pouce {
+  display: block; position: absolute; z-index: 1; width: 76px; height: 76px; translate: 0 -50%;
+  border-radius: 50%; touch-action: none; font-size: 17px; font-weight: 700;
+  background: #17343d99; color: #eef5f4; box-shadow: inset 0 0 0 1.5px #eef5f455;
+}
+.pouces.plein-ecran:not(.avec-clavier) .en-image .pouce.enfoncee { background: var(--safran); color: var(--encre); }
+#pouce-alt { left: calc(14px + env(safe-area-inset-left)); top: 68%; }
+#pouce-tab { right: calc(14px + env(safe-area-inset-right)); top: 50%; }
+.avec-clavier #barre-pouces { display: none; }
+/* Les commandes laissent la place à Tab */
+.pouces.plein-ecran:not(.avec-clavier) #barre.cote {
+  right: auto; left: calc(8px + env(safe-area-inset-left)); top: 8px; translate: none; gap: 4px;
+}
 /* Curseur dessiné par l'app : il suit le doigt sans attendre l'image, puis s'efface
    à l'arrêt, posé sur celui de la Deck qui a la bonne forme. */
 #curseur {
@@ -262,13 +277,12 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
 }
 .bascule[aria-checked="true"] i { background: var(--safran); }
 .bascule[aria-checked="true"] i::before { translate: 18px 0; }
-#reglages #deconnecter { width: 100%; margin-top: 4px; padding-block: 9px; }
-#fermer-reglages { grid-column: 2; grid-row: 1; align-self: end; }
+#fin-reglages { grid-column: 2; grid-row: 1; align-self: end; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #mesures { grid-column: 2; grid-row: 1; margin-bottom: 48px; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; align-content: start; }
 #mesures dt { color: #46646c; }
 #mesures dd { font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 @media (max-width: 480px) {
   #reglages { grid-template-columns: 1fr; }
-  #mesures, #fermer-reglages { grid-column: 1; grid-row: auto; }
+  #mesures, #fin-reglages { grid-column: 1; grid-row: auto; }
 }
 

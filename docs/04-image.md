@@ -129,6 +129,7 @@ Tourne l'iPhone : l'image de la Deck prend tout l'écran. Touche-la pour la pilo
 | **Ranger** (jaune) | Range le clavier et remet l'image en grand |
 | **Écran** | Choisit l'écran, ou « Clavier seul » |
 | **Tactile** | Allumé : l'image est tactile. Éteint : c'est un trackpad |
+| **Alt Tab** | Affiche ou cache les boutons Alt et Tab sous les pouces |
 | **Réglages** | Ouvre les réglages |
 
 Les boutons se placent à côté de l'image. S'il n'y a pas de place, ils se replient
@@ -148,6 +149,16 @@ Réglages > **Image tactile**.
 | Appui long | | Clic droit |
 | Tape à deux doigts | Clic droit | Clic droit |
 | Deux doigts qui glissent | Défiler | Défiler |
+
+## Alt et Tab sous les pouces
+
+En paysage, le bouton **Alt Tab** (ou Réglages > **Alt et Tab en paysage**) pose deux touches
+rondes sur l'image : **Alt** en bas à gauche, **Tab** à droite à mi-hauteur. Elles restent
+enfoncées aussi longtemps que le pouce. Pour changer de fenêtre, tiens Alt, tape Tab autant
+de fois que nécessaire, puis lâche Alt.
+
+Elles couvrent un peu l'image : recache-les pour toucher ce qui est dessous. Le choix est
+gardé. Elles n'apparaissent ni iPhone droit ni quand le clavier est affiché, qui les a déjà.
 
 ## Curseur instantané
 

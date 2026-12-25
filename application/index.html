@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/duo-192.png">
 <link rel="apple-touch-icon" href="icones/duo-180.png">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <main id="coque">
@@ -21,11 +21,14 @@
     <video id="video" autoplay muted playsinline disablepictureinpicture aria-label="Image de la Deck"></video>
     <div id="surface" role="application" aria-label="Image de la Deck, à toucher pour la piloter"></div>
     <svg id="curseur" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1V20.2L5.9 15.7L9.2 23L12.9 21.4L9.7 14.3H16.4Z"/></svg>
+    <button id="pouce-alt" class="pouce" type="button">Alt</button>
+    <button id="pouce-tab" class="pouce" type="button">Tab</button>
     <div id="barre" role="group" aria-label="Commandes">
       <button id="barre-menu" type="button" aria-expanded="false" aria-label="Commandes">•••</button>
       <button id="barre-clavier" type="button">Clavier</button>
       <button id="barre-ecrans" type="button" aria-expanded="false" aria-controls="choix-ecran">Écran</button>
       <button id="barre-tactile" type="button" aria-pressed="false">Tactile</button>
+      <button id="barre-pouces" type="button" aria-pressed="false">Alt Tab</button>
       <button id="barre-reglages" type="button">Réglages</button>
     </div>
     <div id="choix-ecran" role="group" aria-label="Écran à afficher" hidden>
@@ -89,6 +92,9 @@
     <button id="paysage-image" class="bascule" type="button" role="switch" aria-checked="true">
       <span>Paysage en grand</span><i aria-hidden="true"></i>
     </button>
+    <button id="pouces" class="bascule" type="button" role="switch" aria-checked="false">
+      <span>Alt et Tab en paysage</span><i aria-hidden="true"></i>
+    </button>
     <button id="tactile" class="bascule" type="button" role="switch" aria-checked="false">
       <span>Image tactile</span><i aria-hidden="true"></i>
     </button>
@@ -101,12 +107,14 @@
     <button id="economiser" class="bascule" type="button" role="switch" aria-checked="false">
       <span>Économiser les données</span><i aria-hidden="true"></i>
     </button>
-    <button id="deconnecter" type="button">Se déconnecter</button>
   </div>
   <dl id="mesures"></dl>
-  <button id="fermer-reglages" type="button">Fermer</button>
+  <div id="fin-reglages">
+    <button id="deconnecter" type="button">Se déconnecter</button>
+    <button id="fermer-reglages" type="button">Fermer</button>
+  </div>
 </aside>
 
-<script type="module" src="app.js?v=13"></script>
+<script type="module" src="app.js?v=14"></script>
 </body>
 </html>
