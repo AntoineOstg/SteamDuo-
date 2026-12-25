@@ -11,6 +11,7 @@ const TAPE_MS = 220, TAPE_PX = 8, DOUBLE_MS = 280;
 export class Trackpad {
   constructor(zone, boutons, envoyer) {
     this.zone = zone;
+    this.actif = true;
     this.envoyer = envoyer;
     this.doigts = new Map();
     this.max = 0; this.trajet = 0; this.debut = 0;
@@ -55,6 +56,7 @@ export class Trackpad {
   }
 
   #poser(e) {
+    if (!this.actif) return;
     e.preventDefault();
     try { this.zone.setPointerCapture(e.pointerId); } catch { /* déjà levé */ }
     if (this.doigts.size === 0) {

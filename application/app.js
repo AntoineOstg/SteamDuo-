@@ -1,12 +1,14 @@
-import { Clavier } from './clavier.js?v=11';
-import { Trackpad } from './trackpad.js?v=11';
-import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=11';
-import { touche, changerEcran } from './protocole.js?v=11';
+import { Clavier } from './clavier.js?v=12';
+import { Trackpad } from './trackpad.js?v=12';
+import { Tactile } from './tactile.js?v=12';
+import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=12';
+import { touche, changerEcran } from './protocole.js?v=12';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '11';
+const VERSION = '12';
 const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const CLE_PAYSAGE = 'steamduo-paysage-image';
+const CLE_TACTILE = 'steamduo-tactile';
 const CLE_LIBRE = 'steamduo-curseur-libre';
 const ANCIENNE_CLE = 'steamduo-decalage-pli';
 const installee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -201,10 +203,31 @@ const geste = (e) => {
   if (e.type === 'bouton' && !e.bas) clavier.consommer();
 };
 const trackpad = new Trackpad($('trackpad'), { gauche: $('clic-gauche'), droit: $('clic-droit') }, geste);
-const surface = new Trackpad($('surface'), {}, geste);   // l'image, en paysage
+// L'image se pilote aussi au doigt : comme un trackpad, ou en touchant directement.
+const surface = new Trackpad($('surface'), {}, geste);
+const tactile = new Tactile($('surface'), surImage, geste);
+/** Point de l'écran → place dans l'image de la Deck, de 0 à 1. */
+function surImage(x, y) {
+  const v = $('video'), r = v.getBoundingClientRect(), l0 = v.videoWidth || 1280, h0 = v.videoHeight || 800;
+  const k = Math.min(r.width / l0, r.height / h0), l = l0 * k, h = h0 * k;
+  // En paysage l'image est posée en haut, sinon sur la charnière (style.css, #video).
+  const haut = document.body.classList.contains('plein-ecran') ? r.top : r.bottom - h;
+  const fx = (x - r.left - (r.width - l) / 2) / l, fy = (y - haut) / h;
+  const borne = (f) => Math.min(1, Math.max(0, f));
+  return { x: borne(fx), y: borne(fy), dedans: fx > -.01 && fx < 1.01 && fy > -.01 && fy < 1.01 };
+}
+function choisirTactile(oui) {
+  toutRelacher();
+  tactile.actif = oui; surface.actif = !oui;
+  $('barre-tactile').setAttribute('aria-pressed', String(oui));
+  $('tactile').setAttribute('aria-checked', String(oui));
+}
 
 // Aucune touche ne doit rester enfoncée sur la Deck.
-const toutRelacher = () => { clavier.toutRelacher(); trackpad.toutRelacher(); surface.toutRelacher(); };
+const toutRelacher = () => { clavier.toutRelacher(); trackpad.toutRelacher(); surface.toutRelacher(); tactile.toutRelacher(); };
+let tactileChoisi = false;
+try { tactileChoisi = localStorage.getItem(CLE_TACTILE) === 'oui'; } catch { /* stockage refusé */ }
+choisirTactile(tactileChoisi);
 
 // ── Image de la Deck ────────────────────────────────────────────
 const video = $('video');
@@ -419,7 +442,15 @@ const menuBarre = (ouvert) => {
   $('barre').classList.toggle('ouverte', ouvert); $('barre-menu').setAttribute('aria-expanded', String(ouvert));
 };
 $('barre-menu').addEventListener('click', () => { choixEcran(false); menuBarre(!$('barre').classList.contains('ouverte')); });
-$('surface').addEventListener('pointerdown', () => { choixEcran(false); menuBarre(false); });
+// Un menu ouvert : le premier toucher le referme, sans cliquer sur la Deck.
+$('haut').addEventListener('pointerdown', (e) => {
+  if (e.target !== $('surface') || ($('choix-ecran').hidden && !$('barre').classList.contains('ouverte'))) return;
+  e.stopPropagation(); choixEcran(false); menuBarre(false);
+}, true);
+for (const b of ['tactile', 'barre-tactile']) $(b).addEventListener('click', () => {
+  choisirTactile(!tactile.actif);
+  try { localStorage.setItem(CLE_TACTILE, tactile.actif ? 'oui' : 'non'); } catch { /* stockage refusé */ }
+});
 $('paysage-image').addEventListener('click', () => {
   paysageImage = !paysageImage; inverse = false;
   try { localStorage.setItem(CLE_PAYSAGE, paysageImage ? 'oui' : 'non'); } catch { /* stockage refusé */ }

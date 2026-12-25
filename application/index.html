@@ -13,17 +13,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/duo-192.png">
 <link rel="apple-touch-icon" href="icones/duo-180.png">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <main id="coque">
   <section id="haut" aria-label="Écran de la Deck">
     <video id="video" autoplay muted playsinline disablepictureinpicture aria-label="Image de la Deck"></video>
-    <div id="surface" role="application" aria-label="Image de la Deck, utilisable comme trackpad"></div>
+    <div id="surface" role="application" aria-label="Image de la Deck, à toucher pour la piloter"></div>
     <div id="barre" role="group" aria-label="Commandes">
       <button id="barre-menu" type="button" aria-expanded="false" aria-label="Commandes">•••</button>
       <button id="barre-clavier" type="button">Clavier</button>
       <button id="barre-ecrans" type="button" aria-expanded="false" aria-controls="choix-ecran">Écran</button>
+      <button id="barre-tactile" type="button" aria-pressed="false">Tactile</button>
       <button id="barre-reglages" type="button">Réglages</button>
     </div>
     <div id="choix-ecran" role="group" aria-label="Écran à afficher" hidden>
@@ -87,6 +88,9 @@
     <button id="paysage-image" class="bascule" type="button" role="switch" aria-checked="true">
       <span>Paysage en grand</span><i aria-hidden="true"></i>
     </button>
+    <button id="tactile" class="bascule" type="button" role="switch" aria-checked="false">
+      <span>Image tactile</span><i aria-hidden="true"></i>
+    </button>
     <button id="limiter" class="bascule" type="button" role="switch" aria-checked="true">
       <span>Curseur limité à l’image</span><i aria-hidden="true"></i>
     </button>
@@ -99,6 +103,6 @@
   <button id="fermer-reglages" type="button">Fermer</button>
 </aside>
 
-<script type="module" src="app.js?v=11"></script>
+<script type="module" src="app.js?v=12"></script>
 </body>
 </html>

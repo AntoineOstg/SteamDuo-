@@ -1,4 +1,4 @@
-import * as P from './protocole.js?v=11';
+import * as P from './protocole.js?v=12';
 
 const API = 'api';
 
@@ -218,16 +218,21 @@ export class Souris {
   }
   recentrer() {
     this.x = this.l / 2; this.y = this.h / 2;
-    this.dx = this.dy = this.vx = this.vy = 0; this.prevu = false;
+    this.dx = this.dy = this.vx = this.vy = 0; this.prevu = this.aPlacer = false;
   }
+  #placer() { this.envoyer(P.placer(this.x * Souris.FIN, this.y * Souris.FIN, this.l * Souris.FIN, this.h * Souris.FIN)); }
   recevoir(e) {
     if (e.type === 'bouton') { this.vider(); this.envoyer(P.bouton(e.bouton, e.bas)); return; }
-    if (e.type === 'deplacer') { this.dx += e.dx; this.dy += e.dy; } else { this.vx += e.dx; this.vy += e.dy; }
+    if (e.type === 'placer') {      // image tactile : position directe
+      this.x = Math.min(e.x * this.l, this.l - 1 / Souris.FIN); this.y = Math.min(e.y * this.h, this.h - 1 / Souris.FIN);
+      this.dx = this.dy = 0; this.aPlacer = true;
+    } else if (e.type === 'deplacer') { this.dx += e.dx; this.dy += e.dy; } else { this.vx += e.dx; this.vy += e.dy; }
     // Un seul paquet par image, même si l'écran envoie plusieurs mouvements.
     if (!this.prevu) { this.prevu = true; requestAnimationFrame(() => this.vider()); }
   }
   vider() {
     this.prevu = false;
+    if (this.aPlacer) { this.aPlacer = false; this.#placer(); }
     if (this.libre) {
       const x = Math.trunc(this.dx), y = Math.trunc(this.dy);
       if (x || y) { this.envoyer(P.deplacer(x, y)); this.dx -= x; this.dy -= y; }
@@ -235,7 +240,7 @@ export class Souris {
       this.x = Math.max(0, Math.min(this.l - 1 / Souris.FIN, this.x + this.dx));
       this.y = Math.max(0, Math.min(this.h - 1 / Souris.FIN, this.y + this.dy));
       this.dx = this.dy = 0;
-      this.envoyer(P.placer(this.x * Souris.FIN, this.y * Souris.FIN, this.l * Souris.FIN, this.h * Souris.FIN));
+      this.#placer();
     }
     // Le contenu suit les doigts. 120 = un cran, soit environ 30 points de geste.
     const v = Math.trunc(this.vy * 4), h = Math.trunc(-this.vx * 4);

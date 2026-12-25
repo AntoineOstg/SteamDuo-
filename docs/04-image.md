@@ -121,19 +121,33 @@ arrière. **Non testé** : le démarrage de cette version, faute de Steam Deck e
 
 ## En paysage
 
-Tourne l'iPhone : l'image de la Deck prend tout l'écran, et **toucher l'image la pilote
-comme un trackpad**. Glisser déplace le curseur, une tape clique, deux doigts défilent, une
-tape à deux doigts fait un clic droit.
+Tourne l'iPhone : l'image de la Deck prend tout l'écran. Touche-la pour la piloter.
 
 | Bouton | Effet |
 |---|---|
 | **Clavier** | Affiche le clavier sous l'image, qui reste visible en entier |
 | **Ranger** (jaune) | Range le clavier et remet l'image en grand |
 | **Écran** | Choisit l'écran, ou « Clavier seul » |
+| **Tactile** | Allumé : l'image est tactile. Éteint : c'est un trackpad |
 | **Réglages** | Ouvre les réglages |
 
 Les boutons se placent à côté de l'image. S'il n'y a pas de place, ils se replient
 derrière « ••• », en haut à droite.
+
+## Toucher l'image : trackpad ou tactile
+
+Le choix vaut aussi iPhone droit, et il est gardé : bouton **Tactile** en paysage, ou
+Réglages > **Image tactile**.
+
+| Geste sur l'image | Trackpad (par défaut) | Tactile |
+|---|---|---|
+| Tape | Clic là où est le curseur | Clic là où tu touches |
+| Glisser | Déplace le curseur | Glisser-déposer |
+| Tape puis glisse | Glisser-déposer | |
+| Deux tapes | Double-clic | Double-clic au même point |
+| Appui long | | Clic droit |
+| Tape à deux doigts | Clic droit | Clic droit |
+| Deux doigts qui glissent | Défiler | Défiler |
 
 ## Clavier seul
 
@@ -161,6 +175,7 @@ présent mais non autorisé dans KDE reste proposé : lance `steamduo.sh ecrans`
 - [ ] Réglages : « Image reçue » indique 1280 × 800 et près de 60 par seconde
       quand quelque chose bouge.
 - [ ] En paysage, l'image est entière et les boutons ne sont pas coupés sur les bords.
+- [ ] En mode tactile, le clic tombe là où tu touches, sur chacun de tes écrans.
 - [ ] Avec un seul écran allumé, le choix de l'écran n'apparaît pas.
 - [ ] Retour à l'accueil d'iOS puis dans l'app : l'image revient seule.
 - [ ] `Ctrl+C` puis `demarrer` : l'iPhone se reconnecte sans redemander la phrase.

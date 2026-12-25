@@ -49,7 +49,7 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
   padding-top: calc(8px + env(safe-area-inset-top));
   grid-template-rows: min(67%, 62vw) minmax(0, 1fr);
 }
-/* Paysage : l'image prend tout l'écran et sert de trackpad */
+/* Paysage : l'image prend tout l'écran */
 .plein-ecran #haut { height: 100%; }
 .plein-ecran #bas { display: none; }
 .plein-ecran.avec-clavier #haut { height: 48%; }
@@ -60,7 +60,7 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
 .plein-ecran #souris { display: none; }
 .plein-ecran #video { object-position: center top; }
 #surface, #barre { display: none; }
-.plein-ecran .en-image #surface { display: block; position: absolute; inset: 0; touch-action: none; overflow: hidden; }
+.en-image #surface { display: block; position: absolute; inset: 0; touch-action: none; overflow: hidden; }
 #surface .doigt { display: none; }   /* le curseur de la Deck suffit */
 /* Les commandes se rangent dans l'espace libre : sous l'image, à côté, ou repliées dessus */
 .plein-ecran #barre {
@@ -82,7 +82,7 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
 }
 #barre .ranger, #acces .ranger { background: var(--safran); color: var(--encre); border-radius: 10px; }
 #barre.dessus .ranger { display: block !important; }   /* jamais caché dans le menu */
-#barre [aria-expanded="true"] { color: var(--safran); }
+#barre [aria-pressed="true"], #barre [aria-expanded="true"] { color: var(--safran); }
 #barre:not(.dessus) #barre-menu { display: none; }
 #barre.dessus:not(.ouverte) button:not(#barre-menu) { display: none; }
 #barre.dessus:not(.ouverte) #barre-menu { opacity: .6; }
