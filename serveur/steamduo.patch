@@ -325,6 +325,68 @@ index 4658ee7..c322514 100644
      let session_expiration = app.config().web_server.session_cookie_expiration;
  
      let session = user.new_session(session_expiration).await?;
+diff --git a/src/api/ecrans.rs b/src/api/ecrans.rs
+new file mode 100644
+index 0000000..328e826
+--- /dev/null
++++ b/src/api/ecrans.rs
+@@ -0,0 +1,56 @@
++//! SteamDuo : combien d'écrans sont branchés et allumés sur la Deck.
++//!
++//! Lu dans /sys/class/drm, à chaque demande : un écran peut être branché en route.
++
++use std::path::Path;
++
++use actix_web::{HttpResponse, get};
++use serde_json::json;
++
++use crate::app::user::AuthenticatedUser;
++
++fn compter(dossier: &Path) -> Option<usize> {
++    let vaut = |p: &Path, nom: &str, attendu: &str| {
++        std::fs::read_to_string(p.join(nom)).is_ok_and(|v| v.trim() == attendu)
++    };
++    let nombre = std::fs::read_dir(dossier)
++        .ok()?
++        .flatten()
++        .filter(|e| {
++            let p = e.path();
++            vaut(&p, "status", "connected") && vaut(&p, "enabled", "enabled")
++        })
++        .count();
++    (nombre > 0).then_some(nombre)
++}
++
++/// `null` : nombre inconnu, l'app propose alors tous les écrans.
++#[get("/ecrans")]
++pub async fn ecrans(_user: AuthenticatedUser) -> HttpResponse {
++    let dossier = std::env::var("STEAMDUO_DRM").unwrap_or_else(|_| "/sys/class/drm".into());
++    HttpResponse::Ok().json(json!({ "nombre": compter(Path::new(&dossier)) }))
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn compte_les_ecrans_allumes() {
++        let d = std::env::temp_dir().join(format!("steamduo-ecrans-{}", std::process::id()));
++        for (nom, status, enabled) in [
++            ("card0-eDP-1", "connected", "enabled"),
++            ("card0-DP-4", "connected", "enabled"),
++            ("card0-DP-5", "connected", "disabled"),
++            ("card0-DP-6", "disconnected", "disabled"),
++        ] {
++            std::fs::create_dir_all(d.join(nom)).unwrap();
++            std::fs::write(d.join(nom).join("status"), format!("{status}\n")).unwrap();
++            std::fs::write(d.join(nom).join("enabled"), format!("{enabled}\n")).unwrap();
++        }
++        std::fs::create_dir_all(d.join("card0")).unwrap();
++        assert_eq!(compter(&d), Some(2));
++        std::fs::remove_dir_all(&d).unwrap();
++        assert_eq!(compter(&d), None);
++    }
++}
 diff --git a/src/api/limiteur.rs b/src/api/limiteur.rs
 new file mode 100644
 index 0000000..de29648
@@ -455,19 +517,29 @@ index 0000000..de29648
 +    }
 +}
 diff --git a/src/api/mod.rs b/src/api/mod.rs
-index a66a6a4..c06c639 100644
+index a66a6a4..2af2e89 100644
 --- a/src/api/mod.rs
 +++ b/src/api/mod.rs
 @@ -33,7 +33,9 @@ pub(super) mod bindings_ext;
  
  pub mod app;
  pub mod auth;
-+
++mod ecrans;
  pub mod host;
 +mod limiteur;
  pub mod role;
  pub mod settings;
  pub mod stream;
+@@ -48,7 +50,8 @@ pub fn api_service() -> impl HttpServiceFactory {
+             // -- Auth
+             auth::login,
+             auth::logout,
+-            auth::authenticate
++            auth::authenticate,
++            ecrans::ecrans
+         ])
+         .service(services![
+             // -- Host
 diff --git a/src/api/stream/webrtc/mod.rs b/src/api/stream/webrtc/mod.rs
 index 49c4180..208f5f7 100644
 --- a/src/api/stream/webrtc/mod.rs

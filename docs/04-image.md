@@ -119,16 +119,36 @@ l'essai. Si tu désinstalles SteamDuo, lance d'abord `retirer`.
 Testé avec le vrai paquet et Flatpak : installation, fichier altéré refusé, retour en
 arrière. **Non testé** : le démarrage de cette version, faute de Steam Deck et de KDE.
 
+## En paysage
+
+Tourne l'iPhone : l'image de la Deck prend tout l'écran, et **toucher l'image la pilote
+comme un trackpad**. Glisser déplace le curseur, une tape clique, deux doigts défilent, une
+tape à deux doigts fait un clic droit.
+
+| Bouton | Effet |
+|---|---|
+| **Clavier** | Affiche le clavier sous l'image, qui reste visible en entier |
+| **Ranger** (jaune) | Range le clavier et remet l'image en grand |
+| **Écran** | Choisit l'écran, ou « Clavier seul » |
+| **Réglages** | Ouvre les réglages |
+
+Les boutons se placent à côté de l'image. S'il n'y a pas de place, ils se replient
+derrière « ••• », en haut à droite.
+
 ## Clavier seul
 
-Tourne l'iPhone en paysage : le clavier et le trackpad prennent tout l'écran, pour
-piloter la Deck en regardant son propre écran. Redresse-le : l'image revient.
+Le clavier et le trackpad prennent tout l'écran, pour une Deck branchée à une télé par
+exemple. En paysage ou droit : **Écran** > **Clavier seul**, puis **Image** pour revenir.
+Pour l'avoir d'office en paysage, coupe Réglages > **Paysage en grand**.
 
-Sans tourner : **Écran** > **Clavier seul**, puis **Image** pour revenir. Si rien ne
-tourne, désactive le verrouillage de rotation d'iOS.
+Si rien ne tourne, désactive le verrouillage de rotation d'iOS. Sunshine doit tourner
+aussi dans ce mode, car c'est lui qui reçoit les touches.
 
-Sunshine doit tourner aussi dans ce mode, car c'est lui qui reçoit les touches.
-L'image continue d'arriver, cachée : la batterie est donc utilisée comme d'habitude.
+## Écrans proposés
+
+L'app ne montre que les écrans branchés et allumés, relus toutes les 5 secondes. S'il n'y
+en a qu'un, le choix disparaît et le bouton mène directement au clavier seul. Un écran
+présent mais non autorisé dans KDE reste proposé : lance `steamduo.sh ecrans`.
 
 ## À vérifier toi-même
 
@@ -140,7 +160,8 @@ L'image continue d'arriver, cachée : la batterie est donc utilisée comme d'hab
 - [ ] Le curseur visible dans l'image suit le trackpad sans retard gênant.
 - [ ] Réglages : « Image reçue » indique 1280 × 800 et près de 60 par seconde
       quand quelque chose bouge.
-- [ ] En paysage, le clavier seul remplit l'écran et rien n'est coupé sur les bords.
+- [ ] En paysage, l'image est entière et les boutons ne sont pas coupés sur les bords.
+- [ ] Avec un seul écran allumé, le choix de l'écran n'apparaît pas.
 - [ ] Retour à l'accueil d'iOS puis dans l'app : l'image revient seule.
 - [ ] `Ctrl+C` puis `demarrer` : l'iPhone se reconnecte sans redemander la phrase.
 - [ ] « Toute la largeur » désactivé : l'heure ne couvre plus l'image.

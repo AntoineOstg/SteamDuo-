@@ -18,6 +18,7 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.touchscreen.tap(...r); await pause(400);
     return fs.readFileSync(journal, 'utf8').slice(avant).split('\n').filter((l) => /^1 /.test(l)).join(' | ');
   };
+  await p.addInitScript(() => localStorage.setItem('steamduo-paysage-image', 'non'));   // l'image en grand est le choix par défaut
   await p.goto(url); await p.fill('#phrase', phrase);
   await p.setViewportSize({ width: 951, height: 669 }); await pause(300);
   ok('paysage sans liaison : connexion visible', !(await seul()) && await p.isVisible('#phrase'));

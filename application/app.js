@@ -1,20 +1,25 @@
-import { Clavier } from './clavier.js?v=10';
-import { Trackpad } from './trackpad.js?v=10';
-import { Liaison, Souris, Souci, dejaConnecte, seConnecter, seDeconnecter } from './liaison.js?v=10';
-import { touche, changerEcran } from './protocole.js?v=10';
+import { Clavier } from './clavier.js?v=11';
+import { Trackpad } from './trackpad.js?v=11';
+import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=11';
+import { touche, changerEcran } from './protocole.js?v=11';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '10';
+const VERSION = '11';
 const CLE_LARGEUR = 'steamduo-pleine-largeur';
+const CLE_PAYSAGE = 'steamduo-paysage-image';
 const CLE_LIBRE = 'steamduo-curseur-libre';
 const ANCIENNE_CLE = 'steamduo-decalage-pli';
 const installee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 let pleineLargeur = true;
 try { pleineLargeur = localStorage.getItem(CLE_LARGEUR) !== 'non'; } catch { /* stockage refusé */ }
+// Tourné, l'iPhone montre l'image en grand, ou le clavier seul si on préfère.
+let paysageImage = true, avecClavier = false;
+try { paysageImage = localStorage.getItem(CLE_PAYSAGE) !== 'non'; } catch { /* stockage refusé */ }
 let stats = null;
 // Sunshine repart du premier écran à chaque liaison. On ne rebascule pas tout seul :
 // Sunshine 2026.914 peut se bloquer pendant la bascule (LizardByte/Sunshine, PR 6044).
 let ecran = 1;
+let ecrans = null;   // nombre d'écrans de la Deck, null tant qu'on ne sait pas
 let pliChoisi = null, deTravers = false, inverse = false, maxDoigts = 0;
 
 // ── Position du pli ─────────────────────────────────────────────
@@ -83,20 +88,47 @@ function disposer() {
   const style = document.documentElement.style;
   style.setProperty('--hauteur', `${hauteurReelle()}px`);
   style.setProperty('--pli', `${pliActuel()}px`);
-  // Tourné, l'iPhone devient un clavier ; droit, il montre l'image. Le bouton inverse.
+  // Le bouton « Clavier seul » (ou « Image ») inverse la vue prévue pour cette position.
   // Sans liaison ou Réglages ouverts, la moitié haute doit rester lisible.
   const travers = innerWidth > innerHeight && matchMedia('(pointer: coarse)').matches;
-  if (travers !== deTravers) { deTravers = travers; inverse = false; choixEcran(false); }
-  const seul = travers !== inverse && liaison.reliee && $('reglages').hidden;
+  if (travers !== deTravers) { deTravers = travers; inverse = avecClavier = false; choixEcran(false); }
+  const utilisable = liaison.reliee && $('reglages').hidden;
+  const seul = (travers && !paysageImage) !== inverse && utilisable;
+  const plein = travers && !seul && utilisable;
   if (seul !== document.body.classList.contains('clavier-seul')) {
     toutRelacher();   // les touches changent de place sous les doigts
     document.body.classList.toggle('clavier-seul', seul);
     $('haut').inert = seul;
-    $('ouvrir-ecrans').textContent = seul ? 'Image' : 'Écran';
   }
+  const c = document.body.classList;
+  if (plein !== c.contains('plein-ecran') || (plein && avecClavier) !== c.contains('avec-clavier')) {
+    toutRelacher();
+    c.toggle('plein-ecran', plein); c.toggle('avec-clavier', plein && avecClavier);
+    $('barre-clavier').textContent = avecClavier ? 'Ranger' : 'Clavier';
+    $('barre-clavier').setAttribute('aria-label', avecClavier ? 'Ranger le clavier' : 'Afficher le clavier');
+    $('barre-clavier').classList.toggle('ranger', avecClavier);
+    $('barre').classList.remove('ouverte'); $('barre-menu').setAttribute('aria-expanded', 'false');
+  }
+  $('paysage-image').setAttribute('aria-checked', String(paysageImage));
+  // Un seul écran : rien à choisir, le bouton mène droit au clavier seul.
+  $('ouvrir-ecrans').classList.toggle('ranger', seul);
+  $('ouvrir-ecrans').textContent = seul ? 'Image' : ecrans === 1 ? 'Clavier' : 'Écran';
+  $('ouvrir-ecrans').setAttribute('aria-label', seul ? 'Image' : ecrans === 1 ? 'Clavier seul' : 'Écran');
+  $('barre-ecrans').textContent = ecrans === 1 ? 'Clavier seul' : 'Écran';
   $('haut').classList.toggle('pleine-largeur', pleineLargeur);
+  if (plein) placerBarre();
   $('pleine-largeur').setAttribute('aria-checked', String(pleineLargeur));
   if (!$('reglages').hidden) mesurer();
+}
+
+/** Range les commandes là où l'image laisse de la place, sinon les replie sur l'image. */
+function placerBarre() {
+  const v = $('video'), l = v.clientWidth, h = v.clientHeight;
+  const k = Math.min(l / (v.videoWidth || 1280), h / (v.videoHeight || 800));
+  const dessous = h - (v.videoHeight || 800) * k - (avecClavier ? 0 : marges()[2]);
+  const cote = (l - (v.videoWidth || 1280) * k) / 2;
+  $('barre').classList.toggle('cote', dessous < 42 && cote >= 104);
+  $('barre').classList.toggle('dessus', dessous < 42 && cote < 104);
 }
 
 function mesurer() {
@@ -164,19 +196,20 @@ const clavier = new Clavier($('clavier'), ({ code, bas }) => {
   $('etat').textContent = liste.length ? `${liste.join(' + ')} actif` : '';
 });
 
-const trackpad = new Trackpad($('trackpad'),
-  { gauche: $('clic-gauche'), droit: $('clic-droit') },
-  (e) => {
-    souris.recevoir(e);
-    if (e.type === 'bouton' && !e.bas) clavier.consommer();
-  });
+const geste = (e) => {
+  souris.recevoir(e);
+  if (e.type === 'bouton' && !e.bas) clavier.consommer();
+};
+const trackpad = new Trackpad($('trackpad'), { gauche: $('clic-gauche'), droit: $('clic-droit') }, geste);
+const surface = new Trackpad($('surface'), {}, geste);   // l'image, en paysage
 
 // Aucune touche ne doit rester enfoncée sur la Deck.
-const toutRelacher = () => { clavier.toutRelacher(); trackpad.toutRelacher(); };
+const toutRelacher = () => { clavier.toutRelacher(); trackpad.toutRelacher(); surface.toutRelacher(); };
 
 // ── Image de la Deck ────────────────────────────────────────────
 const video = $('video');
 let piste = null, attenteImage = 0;
+video.addEventListener('resize', () => disposer());
 
 /** L'accueil ne s'efface qu'une fois une vraie image à l'écran. */
 function imageVisible(oui) { $('haut').classList.toggle('en-image', oui); }
@@ -249,6 +282,7 @@ const liaison = new Liaison((etat, raison, connexionRequise) => {
     essais = 0;
     montrer('Relié à la Deck', 'L’image arrive.');
     imageAbsente(8000);
+    compterEcrans();
     garderAllume(true);
   } else {
     toutRelacher(); oublierImage(); garderAllume(false);
@@ -347,11 +381,22 @@ $('pleine-largeur').addEventListener('click', () => {
 });
 function choixEcran(ouvert) {
   $('choix-ecran').hidden = !ouvert;
-  $('ouvrir-ecrans').setAttribute('aria-expanded', String(ouvert));
+  for (const b of ['ouvrir-ecrans', 'barre-ecrans']) $(b).setAttribute('aria-expanded', String(ouvert));
 }
 function marquerEcran() {
   for (const b of document.querySelectorAll('[data-ecran]')) b.setAttribute('aria-pressed', String(Number(b.dataset.ecran) === ecran));
 }
+async function compterEcrans() {
+  if (!liaison.reliee || document.hidden) return;
+  const n = await nombreEcrans();
+  if (n === ecrans) return;
+  ecrans = n;
+  for (const b of document.querySelectorAll('[data-ecran]')) b.hidden = n != null && Number(b.dataset.ecran) > n;
+  $('choix-ecran').style.setProperty('--ecrans', Math.min(3, n ?? 3));
+  if (n === 1) choixEcran(false);
+  disposer();
+}
+setInterval(compterEcrans, 5000);   // un écran peut être branché en route
 function diffuser(n) {
   toutRelacher();   // le raccourci de Sunshine exige exactement Ctrl + Alt + Maj
   for (const p of changerEcran(n)) liaison.envoyer(p);
@@ -364,9 +409,22 @@ for (const b of document.querySelectorAll('[data-ecran]')) b.addEventListener('c
 const inverser = () => { inverse = !inverse; choixEcran(false); disposer(); };
 $('clavier-seul').addEventListener('click', inverser);
 $('ouvrir-ecrans').addEventListener('click', () => {
-  if (document.body.classList.contains('clavier-seul')) inverser(); else choixEcran($('choix-ecran').hidden);
+  if (ecrans === 1 || document.body.classList.contains('clavier-seul')) inverser(); else choixEcran($('choix-ecran').hidden);
 });
 marquerEcran();
+$('barre-ecrans').addEventListener('click', () => { if (ecrans === 1) inverser(); else choixEcran($('choix-ecran').hidden); });
+$('barre-reglages').addEventListener('click', () => { choixEcran(false); reglages(true); });
+$('barre-clavier').addEventListener('click', () => { avecClavier = !avecClavier; choixEcran(false); disposer(); });
+const menuBarre = (ouvert) => {
+  $('barre').classList.toggle('ouverte', ouvert); $('barre-menu').setAttribute('aria-expanded', String(ouvert));
+};
+$('barre-menu').addEventListener('click', () => { choixEcran(false); menuBarre(!$('barre').classList.contains('ouverte')); });
+$('surface').addEventListener('pointerdown', () => { choixEcran(false); menuBarre(false); });
+$('paysage-image').addEventListener('click', () => {
+  paysageImage = !paysageImage; inverse = false;
+  try { localStorage.setItem(CLE_PAYSAGE, paysageImage ? 'oui' : 'non'); } catch { /* stockage refusé */ }
+  disposer();
+});
 $('limiter').addEventListener('click', () => {
   souris.libre = !souris.libre;
   try { localStorage.setItem(CLE_LIBRE, souris.libre ? 'oui' : 'non'); } catch { /* stockage refusé */ }

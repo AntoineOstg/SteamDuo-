@@ -1,4 +1,4 @@
-import * as P from './protocole.js?v=10';
+import * as P from './protocole.js?v=11';
 
 const API = 'api';
 
@@ -46,6 +46,11 @@ export async function seConnecter(phrase) {
 }
 
 export const seDeconnecter = () => appeler(`${API}/logout`, { methode: 'POST' }).catch(() => {});
+
+/** Écrans branchés et allumés sur la Deck, ou null si on ne sait pas. */
+export async function nombreEcrans() {
+  try { const r = await appeler(`${API}/ecrans`); return r.ok ? (await r.json()).nombre : null; } catch { return null; }
+}
 
 /** Première machine Sunshine associée, et son application « Desktop ». */
 async function trouverBureau() {

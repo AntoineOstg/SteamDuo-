@@ -13,7 +13,7 @@ if [[ ! -d $T/source ]]; then
 fi
 cd "$T/source"
 export RUSTFLAGS="--remap-path-prefix=$T=/steamduo --remap-path-prefix=$HOME=/maison -C strip=symbols"
-cargo test --release --locked limiteur
+cargo test --release --locked api::
 cargo build --release --locked
 gzip -9nc target/release/web-server > "$ICI/steamduo-serveur.gz"
 cd "$ICI" && sha256sum steamduo-serveur.gz | tee steamduo-serveur.gz.sha256
