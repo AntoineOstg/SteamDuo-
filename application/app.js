@@ -1,11 +1,11 @@
-import { Clavier } from './clavier.js?v=15';
-import { Trackpad } from './trackpad.js?v=15';
-import { Tactile } from './tactile.js?v=15';
-import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=15';
-import { touche, changerEcran } from './protocole.js?v=15';
+import { Clavier } from './clavier.js?v=16';
+import { Trackpad } from './trackpad.js?v=16';
+import { Tactile } from './tactile.js?v=16';
+import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=16';
+import { touche, changerEcran } from './protocole.js?v=16';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '15';
+const VERSION = '16';
 const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const CLE_PAYSAGE = 'steamduo-paysage-image';
 const CLE_TACTILE = 'steamduo-tactile';
@@ -260,7 +260,7 @@ function relacherPouces() { for (const code of [...pouces.keys()]) relacherPouce
 pouce($('pouce-alt'), 'AltLeft'); pouce($('pouce-tab'), 'Tab');
 
 // Rangée 1 à 0. Ctrl et Ctrl+Maj changent ce qu'elle envoie : tenus, ou allumés d'une tape.
-// Ils n'accompagnent que ces dix touches : rien ne reste enfoncé sur la Deck entre deux.
+// Ils n'accompagnent que ces douze touches : rien ne reste enfoncé sur la Deck entre deux.
 const AVEC = { ctrl: { nom: 'Ctrl', codes: ['ControlLeft'] }, ctrlmaj: { nom: 'Ctrl+Maj', codes: ['ControlLeft', 'ShiftLeft'] } };
 const TAPE_MS = 300;
 const chiffres = new Map();   // code → { bouton, id, avec }
@@ -295,8 +295,8 @@ function relacherChiffre(code) {
   liaison.envoyer(touche(code, false));
   for (const a of [...c.avec].reverse()) if (!accompagnent(a)) liaison.envoyer(touche(a, false));
 }
-for (const n of '1234567890') {
-  const b = document.createElement('button'), code = `Digit${n}`;
+for (const n of '1234567890)=') {
+  const b = document.createElement('button'), code = { ')': 'Minus', '=': 'Equal' }[n] ?? `Digit${n}`;
   b.type = 'button'; b.textContent = n;
   b.addEventListener('pointerdown', (e) => {
     e.preventDefault();

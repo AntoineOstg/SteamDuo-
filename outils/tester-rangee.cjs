@@ -20,6 +20,7 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
   { const i = await image(), r = await p.locator('#rangee').boundingBox(), q = await p.locator('#barre').boundingBox(); ok('entre l’image et les boutons', r.y >= i.bas - 1 && r.y + r.height <= q.y, `image ${Math.round(i.l)} de large, bas ${Math.round(i.bas)}, rangée ${r.y}, boutons ${q.y}`); }
   ok('rien ne se chevauche', !(await croises()), await croises());
   await suite('1 à 0', async () => { for (const n of '1234567890') await p.tap(ch(+n)); }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(D).join());
+  await suite(') et =', async () => { await p.tap(ch(11)); await p.tap(ch(12)); }, '12 1,12 0,13 1,13 0');
   const C = [...await centre('#pouce-ctrl'), 0], M = [...await centre('#pouce-ctrlmaj'), 0], U = [...await centre(ch(1)), 1], T3 = [...await centre(ch(3)), 2];
   await suite('Ctrl tenu : Ctrl+1 deux fois', async () => { await doigt('touchStart', C); await pause(60); for (let i = 0; i < 2; i++) { await doigt('touchStart', C, U); await pause(50); await doigt('touchEnd', U); await pause(50); } await doigt('touchEnd'); }, '29 1,2 1,2 0,29 0,29 1,2 1,2 0,29 0');
   await suite('Ctrl lâché : 1 seul', () => p.tap(ch(1)), D(1));
@@ -30,6 +31,8 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.tap('#pouce-ctrlmaj'); await p.screenshot({ path: S + '/r-ctrlmaj.png' }); await suite('Ctrl+Maj allumé remplace Ctrl', () => p.tap(ch(5)), '29 1,42 1,6 1,6 0,42 0,29 0');
   await suite('deux chiffres ensemble : Ctrl relâché à la fin', async () => { await doigt('touchStart', U); await doigt('touchStart', U, T3); await doigt('touchEnd', U); await pause(50); await doigt('touchEnd'); }, '29 1,42 1,2 1,4 1,2 0,4 0,42 0,29 0');
   await suite('clic sur l’image : sans Ctrl', () => p.touchscreen.tap(400, 300), '272 1,272 0');
+  await suite('Ctrl+Maj avec ) et =', async () => { await p.tap(ch(11)); await p.tap(ch(12)); }, '29 1,42 1,12 1,12 0,42 0,29 0,29 1,42 1,13 1,13 0,42 0,29 0');
+  await p.setViewportSize({ width: 678, height: 461 }); await pause(400); ok('Ctrl+Maj tient dans chaque touche, iPhone fermé', await p.evaluate(() => { const c = document.createElement('canvas').getContext('2d'), b = document.querySelector('#rangee button'), s = getComputedStyle(b, '::before'); c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; return c.measureText('Ctrl+Maj').width <= b.clientWidth - 2; })); await p.screenshot({ path: S + '/r-ferme-maj.png' }); await p.setViewportSize({ width: 951, height: 669 }); await pause(400);
   await p.tap('#pouce-ctrlmaj'); await suite('une tape éteint', () => p.tap(ch(2)), D(2));
   await p.tap('#barre-tactile'); { const i = await image(); await p.touchscreen.tap(i.x + 900 * i.k, 600 * i.k); await pause(400); const q = execSync('xdotool getmouselocation').toString().match(/\d+/g).slice(0, 2).map(Number); ok('tactile toujours juste', Math.abs(q[0] - 900) < 4 && Math.abs(q[1] - 600) < 4, q.join()); } await p.tap('#barre-tactile');
   await suite('rotation, chiffre tenu : tout est relâché', async () => { await p.tap('#pouce-ctrl'); await doigt('touchStart', U); await pause(60); await p.setViewportSize({ width: 669, height: 951 }); await pause(300); }, '29 1,2 1,2 0,29 0'); await doigt('touchEnd').catch(() => {});

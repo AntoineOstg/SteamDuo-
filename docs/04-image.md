@@ -164,13 +164,13 @@ gardé. Elles n'apparaissent ni iPhone droit ni quand le clavier est affiché, q
 ## Rangée 1 à 0, Ctrl et Ctrl+Maj
 
 Pour les barres d'action des jeux et les raccourcis. En paysage, le bouton **1 à 0** affiche
-dix touches entre l'image et les commandes, et deux boutons sous Tab, à droite :
+douze touches (`1` à `0`, `)` et `=`) entre l'image et les commandes, et deux boutons sous Tab, à droite :
 
 | Bouton du pouce droit | La rangée envoie |
 |---|---|
-| aucun | `1` à `0` |
-| **Ctrl** | `Ctrl+1` à `Ctrl+0` |
-| **Ctrl+Maj** | `Ctrl+Maj+1` à `Ctrl+Maj+0` |
+| aucun | `1` à `0`, `)`, `=` |
+| **Ctrl** | `Ctrl+1` à `Ctrl+0`, `Ctrl+)`, `Ctrl+=` |
+| **Ctrl+Maj** | `Ctrl+Maj+1` à `Ctrl+Maj+0`, `Ctrl+Maj+)`, `Ctrl+Maj+=` |
 
 Tenu, le bouton agit tant que le pouce est dessus. D'une tape, il reste allumé jusqu'à la
 suivante. Il ne concerne que la rangée : toucher l'image fait toujours un clic simple.
