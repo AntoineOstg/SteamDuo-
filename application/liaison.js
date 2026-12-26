@@ -1,4 +1,4 @@
-import * as P from './protocole.js?v=20';
+import * as P from './protocole.js?v=21';
 
 const API = 'api';
 
@@ -159,17 +159,20 @@ export class Liaison {
    * mais le serveur continue d'envoyer l'image au Wi-Fi : on rouvre la session.
    */
   #surveiller(perime) {
-    let direct = false;
+    let direct = false, vues = 0;
     clearInterval(this.#ronde);
     this.#ronde = setInterval(async () => {
       const m = await this.mesures().catch(() => null);
       if (perime() || !m) return;
+      if (vues && m.decodees === vues && !document.hidden) this.figee++;   // une seconde sans image
+      vues = m.decodees;
       if (m.chemin === 'Wi-Fi direct') direct = true;
       else if (direct && m.chemin === 'Tailscale') this.#couper('L’iPhone a changé de réseau.');
     }, 1000);
   }
 
-  #couper(raison, connexionRequise = false) { this.fermer(); this.surEtat('coupee', raison, connexionRequise); }
+  coupures = 0; figee = 0;   // depuis l'ouverture de l'app, pour les Réglages
+  #couper(raison, connexionRequise = false) { if (this.#canal) this.coupures++; this.fermer(); this.surEtat('coupee', raison, connexionRequise); }
 
   /** Ferme la session. keepalive : la demande part même si iOS suspend l'app. */
   fermer() {
@@ -191,7 +194,7 @@ export class Liaison {
     const deck = stats.get(voie?.remoteCandidateId)?.address;
     return v && {
       largeur: v.frameWidth ?? 0, hauteur: v.frameHeight ?? 0, images: Math.round(v.framesPerSecond ?? 0),
-      perdus: v.packetsLost ?? 0, reseau: Math.round((voie?.currentRoundTripTime ?? 0) * 1000),
+      decodees: v.framesDecoded ?? 0, perdus: v.packetsLost ?? 0, reseau: Math.round((voie?.currentRoundTripTime ?? 0) * 1000),
       chemin: !deck ? 'inconnu' : parTailscale(deck) ? 'Tailscale' : 'Wi-Fi direct',
       recus: v.bytesReceived ?? 0,
       tampon: v.jitterBufferEmittedCount ? Math.round(v.jitterBufferDelay / v.jitterBufferEmittedCount * 1000) : 0,

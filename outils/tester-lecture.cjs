@@ -27,5 +27,13 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.evaluate(() => document.querySelector('#video').pause()); await pause(1500); ok('mise en pause par iOS : la lecture reprend seule', !(await bloquee()) && await enImage());
   await p.evaluate(() => { window.__permis = false; document.querySelector('#video').pause(); }); await pause(1500); ok('pause sans reprise permise : message', !(await enImage()) && await p.isVisible('#relier'));
   await p.tap('#relier'); await pause(1500); ok('le bouton relance', await enImage() && !(await bloquee()));
+  // Réseau lent (5G) : la première image précède l'ouverture du canal.
+  const q = await c.newPage(); q.on('pageerror', (e) => errs.push(e.message)); await p.close();
+  await q.addInitScript(() => { const O = RTCPeerConnection; window.RTCPeerConnection = class extends O { addEventListener(t, f, o) { super.addEventListener(t, t !== 'datachannel' ? f : (e) => setTimeout(() => f(e), 2500), o); } }; });
+  await q.goto(url); await q.waitForSelector('#haut.en-image', { state: 'attached', timeout: 15000 });
+  let cachee = 0; for (let i = 0; i < 28; i++) { await pause(500); if (!(await q.evaluate(() => document.querySelector('#haut').classList.contains('en-image')))) cachee++; }
+  ok('image avant la liaison : jamais cachée ensuite', !cachee && await q.evaluate(() => document.querySelector('#titre').textContent) === 'Relié à la Deck', `cachée ${cachee / 2} s`);
+  // Un « mute » passager ne cache pas une image qui continue.
+  await q.evaluate(() => document.querySelector('#video').srcObject.getVideoTracks()[0].dispatchEvent(new Event('mute'))); await pause(6500); ok('« mute » passager : image gardée', await q.evaluate(() => document.querySelector('#haut').classList.contains('en-image')));
   ok('aucune erreur', !errs.length, errs.join()); await b.close(); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

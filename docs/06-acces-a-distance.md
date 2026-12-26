@@ -124,3 +124,13 @@ le programme compilé, son empreinte et `construire.sh`. Le client Tailscale hab
 sans `sudo`, rendrait tous les ports locaux de la Deck visibles aux autres appareils
 du compte ; celui-ci n'en transmet que deux, plus la vidéo. Il ne se met pas à jour
 seul : il faut relancer `installer` après une nouvelle version de SteamDuo.
+
+## Si l'image s'arrête en 5G
+
+Ouvre **Réglages** juste après une coupure :
+
+- **Coupures** : nombre de reprises de la liaison, et secondes sans image, depuis l'ouverture
+  de l'app.
+- **Chemin** : doit afficher « Tailscale » hors de la maison.
+- **Attente** et **Paquets perdus** : s'ils montent, c'est le réseau. Allume **Économiser les
+  données**.

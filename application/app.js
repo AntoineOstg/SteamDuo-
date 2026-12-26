@@ -1,11 +1,11 @@
-import { Clavier } from './clavier.js?v=20';
-import { Trackpad } from './trackpad.js?v=20';
-import { Tactile } from './tactile.js?v=20';
-import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=20';
-import { touche, changerEcran } from './protocole.js?v=20';
+import { Clavier } from './clavier.js?v=21';
+import { Trackpad } from './trackpad.js?v=21';
+import { Tactile } from './tactile.js?v=21';
+import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=21';
+import { touche, changerEcran } from './protocole.js?v=21';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '20';
+const VERSION = '21';
 const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const CLE_PAYSAGE = 'steamduo-paysage-image';
 const CLE_TACTILE = 'steamduo-tactile';
@@ -27,7 +27,7 @@ let stats = null;
 // Sunshine 2026.914 peut se bloquer pendant la bascule (LizardByte/Sunshine, PR 6044).
 let ecran = 1;
 let ecrans = null;   // nombre d'écrans de la Deck, null tant qu'on ne sait pas
-let pliChoisi = null, deTravers = false, inverse = false, maxDoigts = 0;
+let pliChoisi = null, deTravers = false, inverse = false;
 
 // ── Position du pli ─────────────────────────────────────────────
 function marges() {
@@ -166,8 +166,8 @@ function mesurer() {
     'Image reçue': stats ? `${stats.largeur} × ${stats.hauteur}, ${stats.images} par seconde` : 'aucune',
     'Attente': stats ? `réseau ${stats.reseau} ms, tampon ${stats.tampon} ms` : 'inconnue',
     'Débit': stats?.debit != null ? `${stats.debit.toFixed(1).replace('.', ',')} Mbit/s` : 'inconnu',
+    'Coupures': `${liaison.coupures}, image figée ${liaison.figee} s`,
     'Paquets perdus': stats ? String(stats.perdus) : 'inconnu',
-    'Doigts en même temps': String(maxDoigts),
     'Ouverte depuis': installee ? 'l’écran d’accueil' : 'le navigateur',
     'Safari': navigator.userAgent.match(/Version\/([\d.]+)/)?.[1] ?? 'inconnu',
   };
@@ -357,12 +357,19 @@ video.addEventListener('resize', () => disposer());
 
 /** L'accueil ne s'efface qu'une fois une vraie image à l'écran. */
 function imageVisible(oui) { $('haut').classList.toggle('en-image', oui); }
+/** Dans ce délai, une image doit arriver. On regarde avant de conclure : sur un réseau lent,
+    l'image peut précéder l'ouverture de la liaison, ou un signal « mute » être passager. */
 function imageAbsente(delai) {
   clearTimeout(attenteImage);
   attenteImage = setTimeout(() => {
     if (!liaison.reliee) return;
-    imageVisible(false);
-    montrer('L’image n’arrive pas', 'Le clavier et le trackpad marchent. Regarde si la Deck demande quel écran partager.', true);
+    const p = piste;
+    attenteImage = setTimeout(() => {
+      if (!liaison.reliee || piste !== p) return;
+      imageVisible(false);
+      montrer('L’image n’arrive pas', 'Le clavier et le trackpad marchent. Regarde si la Deck demande quel écran partager.', true);
+    }, 1500);
+    guetter();   // une image arrive : elle annule ce message
   }, delai);
 }
 function recevoirPiste(p) {
@@ -519,13 +526,6 @@ document.addEventListener('touchmove', (e) => {
 for (const t of ['gesturestart', 'contextmenu', 'dblclick', 'selectstart'])
   document.addEventListener(t, (e) => { if (!e.target.closest?.('input')) e.preventDefault(); });
 
-const doigts = new Set();
-addEventListener('pointerdown', (e) => {
-  doigts.add(e.pointerId);
-  maxDoigts = Math.max(maxDoigts, doigts.size);
-  if (!$('reglages').hidden) mesurer();
-}, true);
-for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => doigts.delete(e.pointerId), true);
 
 $('ouvrir-reglages').addEventListener('click', () => { choixEcran(false); reglages(true); });
 $('fermer-reglages').addEventListener('click', () => reglages(false));
