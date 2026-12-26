@@ -17,7 +17,7 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.goto(url); ok('sans liaison : connexion visible', await p.isVisible('#phrase') && !(await classe('plein-ecran')));
   await p.fill('#phrase', phrase); await p.tap('#connexion button'); await p.waitForSelector('.plein-ecran .en-image'); await pause(1200);
   let i = await image(); ok('image sur toute la largeur', Math.round(i.l) === 951 && !(await p.isVisible('#clavier')), JSON.stringify(i));
-  ok('boutons hors de l’image', await libre('#barre')); await p.screenshot({ path: S + '/p-image.png' });
+  ok('boutons hors de l’image', await libre('#barre')); ok('boutons sur une ligne, à l’écran', await p.evaluate(() => { const b = document.querySelector('#barre').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && [...document.querySelectorAll('#barre button')].filter((e) => e.offsetWidth).every((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getClientRects().length === 1; }); })); await p.screenshot({ path: S + '/p-image.png' });
   ok('tape = clic gauche', (await lu(() => p.touchscreen.tap(400, 300))).join() === '1 272 1,1 272 0');
   const cdp = await c.newCDPSession(p); const doigt = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
   ok('glisser = curseur', (await lu(async () => { await doigt('touchStart', [300, 300]); for (let k = 1; k < 9; k++) await doigt('touchMove', [300 + k * 10, 300]); await doigt('touchEnd'); }, /^[23] /)).length > 0);
