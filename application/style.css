@@ -97,6 +97,29 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
 :is(.pouces, .rangee).plein-ecran:not(.avec-clavier) #barre.cote {
   right: auto; left: calc(8px + env(safe-area-inset-left)); top: 8px; translate: none; gap: 3px;
 }
+/* Focus : l'image va d'un bord à l'autre, même sous l'heure et le réseau. Les commandes se
+   réduisent à un point, assez loin du coin pour ne pas tomber dans l'arrondi de l'écran. */
+.focus.plein-ecran:not(.avec-clavier) #video { left: 0; right: 0; top: 0; width: 100%; height: 100%; }
+.focus.rangee.plein-ecran:not(.avec-clavier) .en-image #rangee { right: calc(46px + env(safe-area-inset-right)); }
+.plein-ecran #barre.focus {
+  left: auto; right: calc(2px + env(safe-area-inset-right)); top: auto; bottom: calc(2px + env(safe-area-inset-bottom));
+  translate: none; padding: 0 6px 50px 0; pointer-events: none;
+}
+#barre.focus button { pointer-events: auto; background: #17343df2; }
+#barre.focus:not(.ouverte) button:not(#barre-menu) { display: none; }
+#barre.focus.ouverte button:not(#barre-menu) { animation: paraitre .15s; }
+@keyframes paraitre { from { opacity: 0; } }
+#barre.focus #barre-menu {
+  display: block; position: absolute; right: 0; bottom: 0; width: 44px; min-width: 0; height: 44px; padding: 0;
+  background: none; font-size: 0;
+}
+#barre.focus #barre-menu::before {
+  content: ""; display: block; width: 9px; height: 9px; margin: auto; border-radius: 50%;
+  background: #eef5f4; opacity: .55; box-shadow: 0 0 0 1.5px #0008;
+}
+#barre.focus.ouverte #barre-menu::before { background: var(--safran); opacity: 1; }
+.focus.plein-ecran:not(.avec-clavier) #choix-ecran { bottom: calc(100px + env(safe-area-inset-bottom)); }
+.avec-clavier #barre-focus { display: none; }
 /* Curseur dessiné par l'app : il suit le doigt sans attendre l'image, puis s'efface
    à l'arrêt, posé sur celui de la Deck qui a la bonne forme. */
 #curseur {
@@ -127,7 +150,7 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
 #barre .ranger, #acces .ranger { background: var(--safran); color: var(--encre); border-radius: 10px; }
 #barre.dessus .ranger { display: block !important; }   /* jamais caché dans le menu */
 #barre [aria-pressed="true"], #barre [aria-expanded="true"] { color: var(--safran); }
-#barre:not(.dessus) #barre-menu { display: none; }
+#barre:not(.dessus, .focus) #barre-menu { display: none; }
 #barre.dessus:not(.ouverte) button:not(#barre-menu) { display: none; }
 #barre.dessus:not(.ouverte) #barre-menu { opacity: .6; }
 .plein-ecran #choix-ecran { max-width: 620px; margin: 0 auto; bottom: calc(48px + env(safe-area-inset-bottom)); }

@@ -1,17 +1,18 @@
-import { Clavier } from './clavier.js?v=17';
-import { Trackpad } from './trackpad.js?v=17';
-import { Tactile } from './tactile.js?v=17';
-import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=17';
-import { touche, changerEcran } from './protocole.js?v=17';
+import { Clavier } from './clavier.js?v=18';
+import { Trackpad } from './trackpad.js?v=18';
+import { Tactile } from './tactile.js?v=18';
+import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=18';
+import { touche, changerEcran } from './protocole.js?v=18';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '17';
+const VERSION = '18';
 const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const CLE_PAYSAGE = 'steamduo-paysage-image';
 const CLE_TACTILE = 'steamduo-tactile';
 const CLE_CURSEUR = 'steamduo-curseur-direct';
 const CLE_POUCES = 'steamduo-alt-tab';
 const CLE_RANGEE = 'steamduo-rangee';
+const CLE_FOCUS = 'steamduo-focus';
 const CLE_LIBRE = 'steamduo-curseur-libre';
 const ANCIENNE_CLE = 'steamduo-decalage-pli';
 const installee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -137,14 +138,18 @@ function placerBarre() {
   const lv = v.videoWidth || 1280, hv = v.videoHeight || 800, bord = avecClavier ? 0 : marges()[2];
   const image = hv * Math.min(l / lv, h / hv);
   const dessous = h - image - bord, cote = (l - lv * image / hv) / 2;
-  const rangee = !avecClavier && document.body.classList.contains('rangee');
+  const actif = (c) => !avecClavier && document.body.classList.contains(c);
+  const rangee = actif('rangee'), focus = actif('focus');
   const manque = rangee ? RANGEE + COMMANDES - dessous : 0;
-  const reduire = manque > 0 && h >= 560 && manque < image / 8;
-  const sous = rangee ? manque <= 0 || reduire : dessous >= COMMANDES;
-  $('barre').classList.toggle('cote', !sous && cote >= 104);
-  $('barre').classList.toggle('dessus', !sous && cote < 104);
+  const reduire = !focus && manque > 0 && h >= 560 && manque < image / 8;
+  const sous = !focus && (rangee ? manque <= 0 || reduire : dessous >= COMMANDES);
+  // En colonne, les commandes toucheraient Alt sur un écran très bas : elles se replient.
+  const colonne = !focus && !sous && cote >= 104 && (h >= 480 || !(rangee || actif('pouces')));
+  $('barre').classList.toggle('focus', focus);
+  $('barre').classList.toggle('cote', colonne);
+  $('barre').classList.toggle('dessus', !focus && !sous && !colonne);
   haut.style.setProperty('--reserve', `${reduire ? RANGEE + COMMANDES + bord : 0}px`);
-  haut.style.setProperty('--rangee-bas', `${bord + 4 + (sous ? COMMANDES - 2 : 0)}px`);
+  haut.style.setProperty('--rangee-bas', `calc(${4 + (sous ? COMMANDES - 2 : 0)}px + env(safe-area-inset-bottom))`);
 }
 
 function mesurer() {
@@ -579,6 +584,16 @@ function choisirRangee(oui) {
   $('barre-rangee').setAttribute('aria-pressed', String(oui));
 }
 try { choisirRangee(localStorage.getItem(CLE_RANGEE) === 'oui'); } catch { /* stockage refusé */ }
+function choisirFocus(oui) {
+  document.body.classList.toggle('focus', oui);
+  $('barre-focus').setAttribute('aria-pressed', String(oui));
+}
+try { choisirFocus(localStorage.getItem(CLE_FOCUS) === 'oui'); } catch { /* stockage refusé */ }
+$('barre-focus').addEventListener('click', () => {
+  const oui = !document.body.classList.contains('focus');
+  choisirFocus(oui); choixEcran(false); menuBarre(false); disposer();
+  try { localStorage.setItem(CLE_FOCUS, oui ? 'oui' : 'non'); } catch { /* stockage refusé */ }
+});
 $('barre-rangee').addEventListener('click', () => {
   const oui = !document.body.classList.contains('rangee');
   choisirRangee(oui); disposer();

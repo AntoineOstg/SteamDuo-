@@ -131,6 +131,7 @@ Tourne l'iPhone : l'image de la Deck prend tout l'écran. Touche-la pour la pilo
 | **Tactile** | Allumé : l'image est tactile. Éteint : c'est un trackpad |
 | **Alt Tab** | Affiche ou cache les boutons Alt et Tab sous les pouces |
 | **1 à 0** | Affiche ou cache la rangée 1 à 0, avec Ctrl et Ctrl+Maj |
+| **Focus** | Image bord à bord, commandes réduites à un point |
 | **Réglages** | Ouvre les réglages |
 
 Les boutons se placent à côté de l'image. S'il n'y a pas de place, ils se replient
@@ -180,6 +181,16 @@ texte, en AZERTY, `1` écrit donc « & ».
 
 iPhone ouvert, l'image rétrécit un peu si la place manque. Fermé, elle garde sa taille et la
 rangée se pose sur le bas de l'image.
+
+## Focus
+
+L'image va d'un bord à l'autre et ne rétrécit plus pour laisser de la place aux boutons ;
+l'heure et le réseau de l'iPhone peuvent se poser dessus. Les commandes se réduisent à un
+**petit point en bas à droite** : touche-le pour les ouvrir, touche l'image pour les refermer.
+La rangée 1 à 0, si elle est affichée, descend tout en bas à leur place.
+
+Pour en sortir : le point, puis **Focus**. Le choix est gardé. L'image garde ses proportions :
+si l'écran de la Deck n'a pas la forme de l'iPhone, une bande noire reste visible.
 
 ## Curseur instantané
 
