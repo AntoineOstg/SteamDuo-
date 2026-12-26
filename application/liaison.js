@@ -1,4 +1,4 @@
-import * as P from './protocole.js?v=18';
+import * as P from './protocole.js?v=19';
 
 const API = 'api';
 

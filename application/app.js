@@ -1,11 +1,11 @@
-import { Clavier } from './clavier.js?v=18';
-import { Trackpad } from './trackpad.js?v=18';
-import { Tactile } from './tactile.js?v=18';
-import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=18';
-import { touche, changerEcran } from './protocole.js?v=18';
+import { Clavier } from './clavier.js?v=19';
+import { Trackpad } from './trackpad.js?v=19';
+import { Tactile } from './tactile.js?v=19';
+import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=19';
+import { touche, changerEcran } from './protocole.js?v=19';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '18';
+const VERSION = '19';
 const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const CLE_PAYSAGE = 'steamduo-paysage-image';
 const CLE_TACTILE = 'steamduo-tactile';
@@ -13,6 +13,7 @@ const CLE_CURSEUR = 'steamduo-curseur-direct';
 const CLE_POUCES = 'steamduo-alt-tab';
 const CLE_RANGEE = 'steamduo-rangee';
 const CLE_FOCUS = 'steamduo-focus';
+const CLE_ETIRER = 'steamduo-etirer';
 const CLE_LIBRE = 'steamduo-curseur-libre';
 const ANCIENNE_CLE = 'steamduo-decalage-pli';
 const installee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -229,6 +230,7 @@ const tactile = new Tactile($('surface'), surImage, geste);
 function cadreImage() {
   const v = $('video'), r = v.getBoundingClientRect(), l0 = v.videoWidth || 1280, h0 = v.videoHeight || 800;
   const k = Math.min(r.width / l0, r.height / h0), l = l0 * k, h = h0 * k;
+  if (getComputedStyle(v).objectFit === 'fill') return { x: r.left, y: r.top, l: r.width, h: r.height, k };
   // En paysage l'image est posée en haut, sinon sur la charnière (style.css, #video).
   const haut = document.body.classList.contains('plein-ecran') ? r.top : r.bottom - h;
   return { x: r.left + (r.width - l) / 2, y: haut, l, h, k };
@@ -593,6 +595,17 @@ $('barre-focus').addEventListener('click', () => {
   const oui = !document.body.classList.contains('focus');
   choisirFocus(oui); choixEcran(false); menuBarre(false); disposer();
   try { localStorage.setItem(CLE_FOCUS, oui ? 'oui' : 'non'); } catch { /* stockage refusé */ }
+});
+function choisirEtirer(oui) {
+  document.body.classList.toggle('etirer', oui);
+  $('barre-etirer').setAttribute('aria-pressed', String(oui));
+  $('curseur').classList.remove('visible');
+}
+try { choisirEtirer(localStorage.getItem(CLE_ETIRER) === 'oui'); } catch { /* stockage refusé */ }
+$('barre-etirer').addEventListener('click', () => {
+  const oui = !document.body.classList.contains('etirer');
+  choisirEtirer(oui);
+  try { localStorage.setItem(CLE_ETIRER, oui ? 'oui' : 'non'); } catch { /* stockage refusé */ }
 });
 $('barre-rangee').addEventListener('click', () => {
   const oui = !document.body.classList.contains('rangee');

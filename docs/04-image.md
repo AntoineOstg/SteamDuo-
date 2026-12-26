@@ -189,8 +189,11 @@ l'heure et le réseau de l'iPhone peuvent se poser dessus. Les commandes se réd
 **petit point en bas à droite** : touche-le pour les ouvrir, touche l'image pour les refermer.
 La rangée 1 à 0, si elle est affichée, descend tout en bas à leur place.
 
-Pour en sortir : le point, puis **Focus**. Le choix est gardé. L'image garde ses proportions :
-si l'écran de la Deck n'a pas la forme de l'iPhone, une bande noire reste visible.
+Pour en sortir : le point, puis **Focus**. Le choix est gardé.
+
+L'image garde ses proportions : si l'écran de la Deck n'a pas la forme de l'iPhone, une bande
+noire reste visible. Pour tout remplir : le point, puis **Étirer**. L'image est alors déformée,
+et la rangée 1 à 0 en couvre le bas. **Étirer** n'agit qu'en mode focus, clavier rangé.
 
 ## Curseur instantané
 
