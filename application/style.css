@@ -179,6 +179,8 @@ button { font: inherit; color: inherit; border: 0; touch-action: manipulation; }
   height: calc(100% - env(safe-area-inset-top));
   object-fit: contain; object-position: center bottom; pointer-events: none;
 }
+/* Le « play » d'iOS ne répondrait pas, sous la surface tactile : l'app affiche son propre bouton. */
+#video::-webkit-media-controls-start-playback-button { display: none !important; -webkit-appearance: none; }
 .pleine-largeur #video { top: 0; height: 100%; }
 .en-image #video { visibility: visible; }
 .en-image #accueil { visibility: hidden; }

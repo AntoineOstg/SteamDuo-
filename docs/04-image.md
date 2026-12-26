@@ -195,6 +195,11 @@ L'image garde ses proportions : si l'écran de la Deck n'a pas la forme de l'iPh
 noire reste visible. Pour tout remplir : le point, puis **Étirer**. L'image est alors déformée,
 et la rangée 1 à 0 en couvre le bas. **Étirer** n'agit qu'en mode focus, clavier rangé.
 
+## iPhone en économie d'énergie
+
+iOS bloque alors l'image au départ. L'app affiche « Touche l'écran pour afficher l'image » :
+une touche n'importe où suffit. iOS peut aussi rendre l'image moins fluide dans ce mode.
+
 ## Curseur instantané
 
 Le curseur visible dans l'image a toujours un léger retard : il doit faire l'aller-retour

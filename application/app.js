@@ -1,11 +1,11 @@
-import { Clavier } from './clavier.js?v=19';
-import { Trackpad } from './trackpad.js?v=19';
-import { Tactile } from './tactile.js?v=19';
-import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=19';
-import { touche, changerEcran } from './protocole.js?v=19';
+import { Clavier } from './clavier.js?v=20';
+import { Trackpad } from './trackpad.js?v=20';
+import { Tactile } from './tactile.js?v=20';
+import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=20';
+import { touche, changerEcran } from './protocole.js?v=20';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '19';
+const VERSION = '20';
 const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const CLE_PAYSAGE = 'steamduo-paysage-image';
 const CLE_TACTILE = 'steamduo-tactile';
@@ -376,21 +376,39 @@ function recevoirPiste(p) {
 function guetter() {
   const p = piste;
   video.requestVideoFrameCallback(() => {
-    if (piste !== p || !p) return;
+    // Bloquée, iOS livre quand même une première image, figée.
+    if (piste !== p || !p || video.paused) return;
     clearTimeout(attenteImage);
     imageVisible(true);
   });
 }
+// iOS refuse la lecture automatique en économie d'énergie : elle attend un geste.
+let bloquee = false;
+function demanderGeste() {
+  clearTimeout(attenteImage); imageVisible(false);
+  montrer('Touche l’écran pour afficher l’image', 'L’iPhone la bloque au départ, souvent à cause du mode économie d’énergie.', true, 'Afficher l’image');
+}
 async function lire() {
   guetter();
+  const p = piste;
   try { await video.play(); } catch (e) {
-    // iOS en économie d'énergie : la lecture attend un geste.
-    if (e.name === 'NotAllowedError') { clearTimeout(attenteImage); montrer('L’image attend ton accord', 'iOS bloque la lecture automatique, souvent en mode économie d’énergie.', true, 'Afficher l’image'); }
+    if (e.name === 'NotAllowedError' && p && piste === p) { bloquee = true; demanderGeste(); }
   }
 }
+// Le premier geste, où qu'il soit, débloque l'image. play() doit partir pendant le geste.
+for (const t of ['touchend', 'click']) document.addEventListener(t, (e) => {
+  if (!bloquee || !piste) return;
+  e.preventDefault(); e.stopPropagation();
+  bloquee = false;
+  montrer('Relié à la Deck', 'L’image arrive.'); imageAbsente(8000);
+  lire();
+}, { capture: true, passive: false });
+video.addEventListener('playing', () => { if (piste) guetter(); });
+// Appel, Siri… : iOS met la vidéo en pause sans prévenir.
+video.addEventListener('pause', () => { if (piste && !document.hidden) lire(); });
 function oublierImage() {
   clearTimeout(attenteImage);
-  piste = null; stats = null; video.srcObject = null; imageVisible(false);
+  piste = null; bloquee = false; stats = null; video.srcObject = null; imageVisible(false);
 }
 
 // L'écran de l'iPhone reste allumé quand on regarde sans toucher.
@@ -424,8 +442,7 @@ const liaison = new Liaison((etat, raison, connexionRequise) => {
     // État neuf : on oublie ce qui a été enfoncé avant l'ouverture.
     toutRelacher(); souris.recentrer();
     essais = 0;
-    montrer('Relié à la Deck', 'L’image arrive.');
-    imageAbsente(8000);
+    if (bloquee) demanderGeste(); else { montrer('Relié à la Deck', 'L’image arrive.'); imageAbsente(8000); }
     compterEcrans();
     garderAllume(true);
   } else {
@@ -470,7 +487,6 @@ $('connexion').addEventListener('submit', async (e) => {
   b.disabled = false;
 });
 $('relier').addEventListener('click', () => {
-  if (liaison.reliee && video.srcObject && video.paused) { montrer('Relié à la Deck', 'L’image arrive.'); imageAbsente(8000); lire(); return; }
   essais = 0; demarrer();
 });
 $('deconnecter').addEventListener('click', async () => {
