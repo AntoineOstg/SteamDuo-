@@ -152,6 +152,10 @@ Réglages > **Image tactile**.
 | Tape à deux doigts | Clic droit | Clic droit |
 | Deux doigts qui glissent | Défiler | Défiler |
 
+Pendant une tape, un petit tremblement du doigt ne déplace pas le curseur : les deux clics
+tombent au même endroit. L'app les espace de 60 ms, car Linux efface un deuxième clic qui
+suit de trop près (moins de 25 ms), en le prenant pour un faux contact.
+
 ## Alt et Tab sous les pouces
 
 En paysage, le bouton **Alt Tab** (ou Réglages > **Alt et Tab en paysage**) pose deux touches

@@ -1,4 +1,4 @@
-const BOUGE_PX = 8, LONG_MS = 500, DOUBLE_MS = 400, DOUBLE_PX = 30;
+const BOUGE_PX = 12, LONG_MS = 500, DOUBLE_MS = 400, DOUBLE_PX = 40;
 
 /**
  * Image tactile : le curseur va là où le doigt se pose. Envoie :

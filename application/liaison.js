@@ -1,4 +1,4 @@
-import * as P from './protocole.js?v=21';
+import * as P from './protocole.js?v=22';
 
 const API = 'api';
 
@@ -215,18 +215,47 @@ export class Liaison {
 export class Souris {
   // Unités dix fois plus fines que le pixel, pour des gestes lents bien lisses.
   static FIN = 10;
+  // Linux (libinput) prend un « relâché puis appuyé » de moins de 25 ms pour un faux contact et
+  // l'efface. On garde de la marge : le réseau peut resserrer deux paquets.
+  static ENTRE_MS = 60; static APPUI_MS = 30;
   /** surCurseur reçoit la position voulue (de 0 à 1), avant même l'envoi. */
   constructor(envoyer, surCurseur = () => {}, largeur = 1280, hauteur = 800) {
     this.envoyer = envoyer; this.surCurseur = surCurseur; this.l = largeur; this.h = hauteur; this.libre = false;
+    this.file = []; this.reprise = 0; this.boutons = {};   // bouton → { bas, t }
     this.recentrer();
   }
   recentrer() {
+    clearTimeout(this.reprise); this.reprise = 0; this.file = []; this.boutons = {};
     this.x = this.l / 2; this.y = this.h / 2;
     this.dx = this.dy = this.vx = this.vy = 0; this.prevu = this.aPlacer = false;
   }
   #placer() { this.envoyer(P.placer(this.x * Souris.FIN, this.y * Souris.FIN, this.l * Souris.FIN, this.h * Souris.FIN)); }
-  recevoir(e) {
-    if (e.type === 'bouton') { this.vider(); this.envoyer(P.bouton(e.bouton, e.bas)); return; }
+  /** Millisecondes à attendre avant cet appui ou ce relâchement. */
+  #delai(e) {
+    const b = e.type === 'bouton' && this.boutons[e.bouton];
+    return b && b.bas !== e.bas ? Math.max(0, b.t + (e.bas ? Souris.ENTRE_MS : Souris.APPUI_MS) - performance.now()) : 0;
+  }
+  /** apres : appelé une fois l'événement parti. L'ordre des gestes est toujours gardé. */
+  recevoir(e, apres) {
+    this.file.push([e, apres]);
+    if (!this.reprise && !this.enCours) this.#avancer();
+  }
+  #avancer(tout = false) {
+    clearTimeout(this.reprise); this.reprise = 0;
+    while (this.file.length) {
+      const [e, apres] = this.file[0], d = tout ? 0 : this.#delai(e);
+      if (d > 0) { this.reprise = setTimeout(() => this.#avancer(), Math.ceil(d)); return; }
+      this.file.shift(); this.#traiter(e);
+      this.enCours = true; try { apres?.(); } finally { this.enCours = false; }
+    }
+  }
+  /** Envoie tout de suite ce qui attend : avant une touche, une rotation, une mise en veille. */
+  forcer() { if (!this.enCours) this.#avancer(true); this.vider(); }
+  #traiter(e) {
+    if (e.type === 'bouton') {
+      this.vider(); this.envoyer(P.bouton(e.bouton, e.bas)); this.boutons[e.bouton] = { bas: e.bas, t: performance.now() };
+      return;
+    }
     if (e.type === 'placer') {      // image tactile : position directe
       this.x = Math.min(e.x * this.l, this.l - 1 / Souris.FIN); this.y = Math.min(e.y * this.h, this.h - 1 / Souris.FIN);
       this.dx = this.dy = 0; this.aPlacer = true;

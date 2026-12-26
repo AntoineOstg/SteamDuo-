@@ -1,11 +1,11 @@
-import { Clavier } from './clavier.js?v=21';
-import { Trackpad } from './trackpad.js?v=21';
-import { Tactile } from './tactile.js?v=21';
-import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=21';
-import { touche, changerEcran } from './protocole.js?v=21';
+import { Clavier } from './clavier.js?v=22';
+import { Trackpad } from './trackpad.js?v=22';
+import { Tactile } from './tactile.js?v=22';
+import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=22';
+import { touche, changerEcran } from './protocole.js?v=22';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '21';
+const VERSION = '22';
 const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const CLE_PAYSAGE = 'steamduo-paysage-image';
 const CLE_TACTILE = 'steamduo-tactile';
@@ -207,7 +207,7 @@ try { souris.libre = localStorage.getItem(CLE_LIBRE) === 'oui'; } catch { /* sto
 
 const clavier = new Clavier($('clavier'), ({ code, bas }) => {
   // Un clic ou un geste en attente doit partir avant la touche.
-  souris.vider();
+  souris.forcer();
   const parti = liaison.envoyer(touche(code, bas));
   if (bas && parti) {
     const l = clavier.touches.get(code).legende;
@@ -219,8 +219,8 @@ const clavier = new Clavier($('clavier'), ({ code, bas }) => {
 });
 
 const geste = (e) => {
-  souris.recevoir(e);
-  if (e.type === 'bouton' && !e.bas) clavier.consommer();
+  // Ctrl ou Maj armés se relâchent après le clic, pas avant.
+  souris.recevoir(e, e.type === 'bouton' && !e.bas ? () => clavier.consommer() : undefined);
 };
 const trackpad = new Trackpad($('trackpad'), { gauche: $('clic-gauche'), droit: $('clic-droit') }, geste);
 // L'image se pilote aussi au doigt : comme un trackpad, ou en touchant directement.
@@ -248,7 +248,7 @@ function pouce(bouton, code) {
     e.preventDefault();
     if (pouces.has(code)) return;
     try { bouton.setPointerCapture(e.pointerId); } catch { /* déjà levé */ }
-    souris.vider();          // un geste en attente part avant la touche
+    souris.forcer();          // un geste en attente part avant la touche
     pouces.set(code, { bouton, id: e.pointerId });
     bouton.classList.add('enfoncee');
     liaison.envoyer(touche(code, true));
@@ -260,7 +260,7 @@ function pouce(bouton, code) {
 function relacherPouce(code) {
   pouces.get(code).bouton.classList.remove('enfoncee');
   pouces.delete(code);
-  souris.vider();
+  souris.forcer();
   liaison.envoyer(touche(code, false));
 }
 function relacherPouces() { for (const code of [...pouces.keys()]) relacherPouce(code); }
@@ -309,7 +309,7 @@ for (const n of '1234567890)=') {
     e.preventDefault();
     if (chiffres.has(code)) return;
     try { b.setPointerCapture(e.pointerId); } catch { /* déjà levé */ }
-    souris.vider();
+    souris.forcer();
     const avec = AVEC[mode()]?.codes ?? [];
     if (tenu) tenu.servi = true;
     for (const a of avec) if (!accompagnent(a)) liaison.envoyer(touche(a, true));
@@ -345,7 +345,7 @@ function choisirTactile(oui) {
 }
 
 // Aucune touche ne doit rester enfoncée sur la Deck.
-const toutRelacher = () => { clavier.toutRelacher(); trackpad.toutRelacher(); surface.toutRelacher(); tactile.toutRelacher(); relacherPouces(); relacherRangee(); };
+const toutRelacher = () => { clavier.toutRelacher(); trackpad.toutRelacher(); surface.toutRelacher(); tactile.toutRelacher(); relacherPouces(); relacherRangee(); souris.forcer(); };
 let tactileChoisi = false;
 try { tactileChoisi = localStorage.getItem(CLE_TACTILE) === 'oui'; } catch { /* stockage refusé */ }
 choisirTactile(tactileChoisi);
