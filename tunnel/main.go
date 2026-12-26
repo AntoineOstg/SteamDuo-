@@ -52,6 +52,8 @@ func main() {
 	}
 	// Aucun journal n'est envoyé à Tailscale.
 	envknob.SetNoLogsNoSupport()
+	// La box n'est jamais sollicitée pour ouvrir un port (UPnP, NAT-PMP, PCP).
+	envknob.Setenv("TS_DISABLE_PORTMAPPER", "1")
 	ctx, fin := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer fin()
 

@@ -20,6 +20,11 @@ ouverte avec la phrase de passe est proposée, chiffrée.
 
 Aucun `sudo`, aucun port à ouvrir sur la box, et la phrase de passe reste exigée.
 
+Le tunnel de la Deck ne demande jamais à la box d'ouvrir un port (UPnP, NAT-PMP et PCP
+sont coupés). Si aucune liaison directe n'est possible, Tailscale passe par son relais
+chiffré : cela marche, avec un peu plus de retard. L'app Tailscale de l'iPhone, elle, suit
+ses propres réglages.
+
 ## Mise en place
 
 **1. Sur l'iPhone** : installe **Tailscale** depuis l'App Store, crée ton compte et
