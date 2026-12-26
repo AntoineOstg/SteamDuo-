@@ -1,11 +1,11 @@
-import { Clavier } from './clavier.js?v=16';
-import { Trackpad } from './trackpad.js?v=16';
-import { Tactile } from './tactile.js?v=16';
-import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=16';
-import { touche, changerEcran } from './protocole.js?v=16';
+import { Clavier } from './clavier.js?v=17';
+import { Trackpad } from './trackpad.js?v=17';
+import { Tactile } from './tactile.js?v=17';
+import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=17';
+import { touche, changerEcran } from './protocole.js?v=17';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '16';
+const VERSION = '17';
 const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const CLE_PAYSAGE = 'steamduo-paysage-image';
 const CLE_TACTILE = 'steamduo-tactile';
