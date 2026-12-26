@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/duo-192.png">
 <link rel="apple-touch-icon" href="icones/duo-180.png">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <main id="coque">
@@ -23,12 +23,16 @@
     <svg id="curseur" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 1V20.2L5.9 15.7L9.2 23L12.9 21.4L9.7 14.3H16.4Z"/></svg>
     <button id="pouce-alt" class="pouce" type="button">Alt</button>
     <button id="pouce-tab" class="pouce" type="button">Tab</button>
+    <button id="pouce-ctrl" class="pouce" type="button" aria-pressed="false">Ctrl</button>
+    <button id="pouce-ctrlmaj" class="pouce" type="button" aria-pressed="false">Ctrl<br>+Maj</button>
+    <div id="rangee" role="group" aria-label="Touches 1 à 0"></div>
     <div id="barre" role="group" aria-label="Commandes">
       <button id="barre-menu" type="button" aria-expanded="false" aria-label="Commandes">•••</button>
       <button id="barre-clavier" type="button">Clavier</button>
       <button id="barre-ecrans" type="button" aria-expanded="false" aria-controls="choix-ecran">Écran</button>
       <button id="barre-tactile" type="button" aria-pressed="false">Tactile</button>
       <button id="barre-pouces" type="button" aria-pressed="false">Alt Tab</button>
+      <button id="barre-rangee" type="button" aria-pressed="false">1 à 0</button>
       <button id="barre-reglages" type="button">Réglages</button>
     </div>
     <div id="choix-ecran" role="group" aria-label="Écran à afficher" hidden>
@@ -115,6 +119,6 @@
   </div>
 </aside>
 
-<script type="module" src="app.js?v=14"></script>
+<script type="module" src="app.js?v=15"></script>
 </body>
 </html>

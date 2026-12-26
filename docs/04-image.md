@@ -130,6 +130,7 @@ Tourne l'iPhone : l'image de la Deck prend tout l'écran. Touche-la pour la pilo
 | **Écran** | Choisit l'écran, ou « Clavier seul » |
 | **Tactile** | Allumé : l'image est tactile. Éteint : c'est un trackpad |
 | **Alt Tab** | Affiche ou cache les boutons Alt et Tab sous les pouces |
+| **1 à 0** | Affiche ou cache la rangée 1 à 0, avec Ctrl et Ctrl+Maj |
 | **Réglages** | Ouvre les réglages |
 
 Les boutons se placent à côté de l'image. S'il n'y a pas de place, ils se replient
@@ -159,6 +160,26 @@ de fois que nécessaire, puis lâche Alt.
 
 Elles couvrent un peu l'image : recache-les pour toucher ce qui est dessous. Le choix est
 gardé. Elles n'apparaissent ni iPhone droit ni quand le clavier est affiché, qui les a déjà.
+
+## Rangée 1 à 0, Ctrl et Ctrl+Maj
+
+Pour les barres d'action des jeux et les raccourcis. En paysage, le bouton **1 à 0** affiche
+dix touches entre l'image et les commandes, et deux boutons sous Tab, à droite :
+
+| Bouton du pouce droit | La rangée envoie |
+|---|---|
+| aucun | `1` à `0` |
+| **Ctrl** | `Ctrl+1` à `Ctrl+0` |
+| **Ctrl+Maj** | `Ctrl+Maj+1` à `Ctrl+Maj+0` |
+
+Tenu, le bouton agit tant que le pouce est dessus. D'une tape, il reste allumé jusqu'à la
+suivante. Il ne concerne que la rangée : toucher l'image fait toujours un clic simple.
+
+La rangée envoie la touche physique du haut du clavier, comme l'attendent les jeux. Dans un
+texte, en AZERTY, `1` écrit donc « & ».
+
+iPhone ouvert, l'image rétrécit un peu si la place manque. Fermé, elle garde sa taille et la
+rangée se pose sur le bas de l'image.
 
 ## Curseur instantané
 

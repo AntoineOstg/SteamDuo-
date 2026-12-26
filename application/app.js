@@ -1,16 +1,17 @@
-import { Clavier } from './clavier.js?v=14';
-import { Trackpad } from './trackpad.js?v=14';
-import { Tactile } from './tactile.js?v=14';
-import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=14';
-import { touche, changerEcran } from './protocole.js?v=14';
+import { Clavier } from './clavier.js?v=15';
+import { Trackpad } from './trackpad.js?v=15';
+import { Tactile } from './tactile.js?v=15';
+import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=15';
+import { touche, changerEcran } from './protocole.js?v=15';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '14';
+const VERSION = '15';
 const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const CLE_PAYSAGE = 'steamduo-paysage-image';
 const CLE_TACTILE = 'steamduo-tactile';
 const CLE_CURSEUR = 'steamduo-curseur-direct';
 const CLE_POUCES = 'steamduo-alt-tab';
+const CLE_RANGEE = 'steamduo-rangee';
 const CLE_LIBRE = 'steamduo-curseur-libre';
 const ANCIENNE_CLE = 'steamduo-decalage-pli';
 const installee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -125,14 +126,25 @@ function disposer() {
   if (!$('reglages').hidden) mesurer();
 }
 
-/** Range les commandes là où l'image laisse de la place, sinon les replie sur l'image. */
+/**
+ * Range les commandes là où l'image laisse de la place, sinon les replie sur l'image.
+ * La rangée 1 à 0 va entre l'image et les commandes. S'il manque un peu de place sur le
+ * grand écran, l'image rétrécit d'autant ; iPhone fermé, la rangée se pose sur l'image.
+ */
+const RANGEE = 48, COMMANDES = 42;
 function placerBarre() {
-  const v = $('video'), l = v.clientWidth, h = v.clientHeight;
-  const k = Math.min(l / (v.videoWidth || 1280), h / (v.videoHeight || 800));
-  const dessous = h - (v.videoHeight || 800) * k - (avecClavier ? 0 : marges()[2]);
-  const cote = (l - (v.videoWidth || 1280) * k) / 2;
-  $('barre').classList.toggle('cote', dessous < 42 && cote >= 104);
-  $('barre').classList.toggle('dessus', dessous < 42 && cote < 104);
+  const haut = $('haut'), v = $('video'), l = v.clientWidth, h = haut.clientHeight;
+  const lv = v.videoWidth || 1280, hv = v.videoHeight || 800, bord = avecClavier ? 0 : marges()[2];
+  const image = hv * Math.min(l / lv, h / hv);
+  const dessous = h - image - bord, cote = (l - lv * image / hv) / 2;
+  const rangee = !avecClavier && document.body.classList.contains('rangee');
+  const manque = rangee ? RANGEE + COMMANDES - dessous : 0;
+  const reduire = manque > 0 && h >= 560 && manque < image / 8;
+  const sous = rangee ? manque <= 0 || reduire : dessous >= COMMANDES;
+  $('barre').classList.toggle('cote', !sous && cote >= 104);
+  $('barre').classList.toggle('dessus', !sous && cote < 104);
+  haut.style.setProperty('--reserve', `${reduire ? RANGEE + COMMANDES + bord : 0}px`);
+  haut.style.setProperty('--rangee-bas', `${bord + 4 + (sous ? COMMANDES - 2 : 0)}px`);
 }
 
 function mesurer() {
@@ -247,6 +259,63 @@ function relacherPouce(code) {
 function relacherPouces() { for (const code of [...pouces.keys()]) relacherPouce(code); }
 pouce($('pouce-alt'), 'AltLeft'); pouce($('pouce-tab'), 'Tab');
 
+// Rangée 1 à 0. Ctrl et Ctrl+Maj changent ce qu'elle envoie : tenus, ou allumés d'une tape.
+// Ils n'accompagnent que ces dix touches : rien ne reste enfoncé sur la Deck entre deux.
+const AVEC = { ctrl: { nom: 'Ctrl', codes: ['ControlLeft'] }, ctrlmaj: { nom: 'Ctrl+Maj', codes: ['ControlLeft', 'ShiftLeft'] } };
+const TAPE_MS = 300;
+const chiffres = new Map();   // code → { bouton, id, avec }
+let tenu = null, allume = null;   // tenu : { mode, id, t, servi }
+const mode = () => tenu?.mode ?? allume;
+function montrerMode() {
+  for (const m of Object.keys(AVEC)) $(`pouce-${m}`).setAttribute('aria-pressed', String(mode() === m));
+  for (const b of $('rangee').children) b.dataset.avec = AVEC[mode()]?.nom ?? '';
+}
+for (const m of Object.keys(AVEC)) {
+  const b = $(`pouce-${m}`);
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (tenu) return;
+    try { b.setPointerCapture(e.pointerId); } catch { /* déjà levé */ }
+    tenu = { mode: m, id: e.pointerId, t: performance.now(), servi: false };
+    montrerMode();
+  });
+  const lever = (e) => {
+    if (tenu?.id !== e.pointerId) return;
+    if (e.type === 'pointerup' && !tenu.servi && performance.now() - tenu.t < TAPE_MS) allume = allume === m ? null : m;
+    tenu = null; montrerMode();
+  };
+  b.addEventListener('pointerup', lever); b.addEventListener('pointercancel', lever);
+}
+/** Touches Ctrl et Maj encore utiles à un chiffre enfoncé. */
+const accompagnent = (code) => [...chiffres.values()].some((c) => c.avec.includes(code));
+function relacherChiffre(code) {
+  const c = chiffres.get(code);
+  chiffres.delete(code);
+  c.bouton.classList.remove('enfoncee');
+  liaison.envoyer(touche(code, false));
+  for (const a of [...c.avec].reverse()) if (!accompagnent(a)) liaison.envoyer(touche(a, false));
+}
+for (const n of '1234567890') {
+  const b = document.createElement('button'), code = `Digit${n}`;
+  b.type = 'button'; b.textContent = n;
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (chiffres.has(code)) return;
+    try { b.setPointerCapture(e.pointerId); } catch { /* déjà levé */ }
+    souris.vider();
+    const avec = AVEC[mode()]?.codes ?? [];
+    if (tenu) tenu.servi = true;
+    for (const a of avec) if (!accompagnent(a)) liaison.envoyer(touche(a, true));
+    chiffres.set(code, { bouton: b, id: e.pointerId, avec });
+    b.classList.add('enfoncee');
+    liaison.envoyer(touche(code, true));
+  });
+  const lever = (e) => { if (chiffres.get(code)?.id === e.pointerId) relacherChiffre(code); };
+  b.addEventListener('pointerup', lever); b.addEventListener('pointercancel', lever);
+  $('rangee').append(b);
+}
+function relacherRangee() { for (const code of [...chiffres.keys()]) relacherChiffre(code); tenu = null; montrerMode(); }
+
 let curseurDirect = true, finCurseur = 0;
 try { curseurDirect = localStorage.getItem(CLE_CURSEUR) !== 'non'; } catch { /* stockage refusé */ }
 const CURSEUR_MS = 500;   // le temps que l'image de la Deck rattrape le doigt
@@ -269,7 +338,7 @@ function choisirTactile(oui) {
 }
 
 // Aucune touche ne doit rester enfoncée sur la Deck.
-const toutRelacher = () => { clavier.toutRelacher(); trackpad.toutRelacher(); surface.toutRelacher(); tactile.toutRelacher(); relacherPouces(); };
+const toutRelacher = () => { clavier.toutRelacher(); trackpad.toutRelacher(); surface.toutRelacher(); tactile.toutRelacher(); relacherPouces(); relacherRangee(); };
 let tactileChoisi = false;
 try { tactileChoisi = localStorage.getItem(CLE_TACTILE) === 'oui'; } catch { /* stockage refusé */ }
 choisirTactile(tactileChoisi);
@@ -503,6 +572,17 @@ for (const b of ['pouces', 'barre-pouces']) $(b).addEventListener('click', () =>
   const oui = !document.body.classList.contains('pouces');
   choisirPouces(oui);
   try { localStorage.setItem(CLE_POUCES, oui ? 'oui' : 'non'); } catch { /* stockage refusé */ }
+});
+function choisirRangee(oui) {
+  relacherRangee(); allume = null; montrerMode();
+  document.body.classList.toggle('rangee', oui);
+  $('barre-rangee').setAttribute('aria-pressed', String(oui));
+}
+try { choisirRangee(localStorage.getItem(CLE_RANGEE) === 'oui'); } catch { /* stockage refusé */ }
+$('barre-rangee').addEventListener('click', () => {
+  const oui = !document.body.classList.contains('rangee');
+  choisirRangee(oui); disposer();
+  try { localStorage.setItem(CLE_RANGEE, oui ? 'oui' : 'non'); } catch { /* stockage refusé */ }
 });
 $('curseur-direct').setAttribute('aria-checked', String(curseurDirect));
 $('curseur-direct').addEventListener('click', () => {
