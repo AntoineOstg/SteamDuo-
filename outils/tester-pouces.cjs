@@ -23,7 +23,7 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
   await suite('rotation pendant l’appui : Alt relâché', async () => { await doigt('touchStart', A); await pause(60); await p.setViewportSize({ width: 669, height: 951 }); await pause(300); }, '56 1,56 0'); await doigt('touchEnd').catch(() => {});
   ok('iPhone droit : absents', !(await vus())); await p.setViewportSize({ width: 951, height: 669 }); await pause(400);
   await p.tap('#barre-clavier'); ok('avec le clavier : absents', !(await vus())); await p.tap('#barre-clavier');
-  for (const [w, h] of [[678, 461], [852, 393], [932, 430]]) { await p.setViewportSize({ width: w, height: h }); await pause(400); if (await p.isVisible('#barre-menu')) await p.tap('#barre-menu'); ok(`${w} × ${h} : rien ne se chevauche`, await vus() && !(await chevauche()), await p.getAttribute('#barre', 'class')); await p.screenshot({ path: `${S}/a-${w}.png` }); }
+  for (const [w, h] of [[678, 461], [852, 393], [932, 430]]) { await p.setViewportSize({ width: w, height: h }); await pause(400); if (!(await p.isVisible('#barre-reglages'))) await p.tap('#barre-menu'); ok(`${w} × ${h} : rien ne se chevauche`, await vus() && !(await chevauche()), await p.getAttribute('#barre', 'class')); await p.screenshot({ path: `${S}/a-${w}.png` }); }
   await p.reload(); await p.waitForSelector('.plein-ecran .en-image', { state: 'attached' }); ok('choix gardé', await vus());
   ok('aucune erreur', !errs.length, errs.join()); await b.close(); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

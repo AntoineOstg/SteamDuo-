@@ -1,11 +1,11 @@
-import { Clavier } from './clavier.js?v=22';
-import { Trackpad } from './trackpad.js?v=22';
-import { Tactile } from './tactile.js?v=22';
-import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=22';
-import { touche, changerEcran } from './protocole.js?v=22';
+import { Clavier } from './clavier.js?v=23';
+import { Trackpad } from './trackpad.js?v=23';
+import { Tactile } from './tactile.js?v=23';
+import { Liaison, Souris, Souci, dejaConnecte, nombreEcrans, seConnecter, seDeconnecter } from './liaison.js?v=23';
+import { touche, changerEcran } from './protocole.js?v=23';
 
 const $ = (id) => document.getElementById(id);
-const VERSION = '22';
+const VERSION = '23';
 const CLE_LARGEUR = 'steamduo-pleine-largeur';
 const CLE_PAYSAGE = 'steamduo-paysage-image';
 const CLE_TACTILE = 'steamduo-tactile';
@@ -13,6 +13,7 @@ const CLE_CURSEUR = 'steamduo-curseur-direct';
 const CLE_POUCES = 'steamduo-alt-tab';
 const CLE_RANGEE = 'steamduo-rangee';
 const CLE_FOCUS = 'steamduo-focus';
+const CLE_COLONNE = 'steamduo-colonne';
 const CLE_ETIRER = 'steamduo-etirer';
 const CLE_LIBRE = 'steamduo-curseur-libre';
 const ANCIENNE_CLE = 'steamduo-decalage-pli';
@@ -114,7 +115,7 @@ function disposer() {
     $('barre-clavier').textContent = avecClavier ? 'Ranger' : 'Clavier';
     $('barre-clavier').setAttribute('aria-label', avecClavier ? 'Ranger le clavier' : 'Afficher le clavier');
     $('barre-clavier').classList.toggle('ranger', avecClavier);
-    $('barre').classList.remove('ouverte'); $('barre-menu').setAttribute('aria-expanded', 'false');
+    epingle = null; menuBarre(false);   // placerBarre la rouvre si besoin
   }
   $('paysage-image').setAttribute('aria-checked', String(paysageImage));
   // Un seul écran : rien à choisir, le bouton mène droit au clavier seul.
@@ -129,28 +130,29 @@ function disposer() {
 }
 
 /**
- * Range les commandes là où l'image laisse de la place, sinon les replie sur l'image.
- * La rangée 1 à 0 va entre l'image et les commandes. S'il manque un peu de place sur le
- * grand écran, l'image rétrécit d'autant ; iPhone fermé, la rangée se pose sur l'image.
+ * Les commandes forment une colonne sous le pouce droit, que le point du coin replie ou rouvre.
+ * Sur le grand écran, elle reste comme on l'a laissée. En focus et sur un écran bas, où elle
+ * cacherait trop l'image, elle s'ouvre à la demande et se referme au toucher. La rangée 1 à 0 va sous l'image :
+ * s'il manque un peu de place sur le grand écran, l'image rétrécit d'autant ; iPhone fermé, la
+ * rangée se pose sur l'image.
  */
-const RANGEE = 48, COMMANDES = 42;
+const RANGEE = 48;
+let epingle = null;   // la colonne reste-t-elle ouverte quand on touche l'image ?
+let colonneOuverte = true;
+try { colonneOuverte = localStorage.getItem(CLE_COLONNE) !== 'non'; } catch { /* stockage refusé */ }
 function placerBarre() {
-  const haut = $('haut'), v = $('video'), l = v.clientWidth, h = haut.clientHeight;
-  const lv = v.videoWidth || 1280, hv = v.videoHeight || 800, bord = avecClavier ? 0 : marges()[2];
-  const image = hv * Math.min(l / lv, h / hv);
-  const dessous = h - image - bord, cote = (l - lv * image / hv) / 2;
+  const haut = $('haut'), v = $('video'), h = haut.clientHeight;
   const actif = (c) => !avecClavier && document.body.classList.contains(c);
-  const rangee = actif('rangee'), focus = actif('focus');
-  const manque = rangee ? RANGEE + COMMANDES - dessous : 0;
+  const focus = actif('focus'), bord = marges()[2];
+  const image = (v.videoHeight || 800) * Math.min(v.clientWidth / (v.videoWidth || 1280), h / (v.videoHeight || 800));
+  const manque = actif('rangee') ? RANGEE - (h - image - bord) : 0;
   const reduire = !focus && manque > 0 && h >= 560 && manque < image / 8;
-  const sous = !focus && (rangee ? manque <= 0 || reduire : dessous >= COMMANDES);
-  // En colonne, les commandes toucheraient Alt sur un écran très bas : elles se replient.
-  const colonne = !focus && !sous && cote >= 104 && (h >= 480 || !(rangee || actif('pouces')));
   $('barre').classList.toggle('focus', focus);
-  $('barre').classList.toggle('cote', colonne);
-  $('barre').classList.toggle('dessus', !focus && !sous && !colonne);
-  haut.style.setProperty('--reserve', `${reduire ? RANGEE + COMMANDES + bord : 0}px`);
-  haut.style.setProperty('--rangee-bas', `calc(${4 + (sous ? COMMANDES - 2 : 0)}px + env(safe-area-inset-bottom))`);
+  $('barre').classList.toggle('point', !avecClavier);
+  const reste = !focus && !avecClavier && h >= 560;
+  if (reste !== epingle) { epingle = reste; menuBarre(reste && colonneOuverte); }
+  haut.style.setProperty('--reserve', `${reduire ? RANGEE + bord : 0}px`);
+  haut.style.setProperty('--rangee-bas', 'calc(4px + env(safe-area-inset-bottom))');
 }
 
 function mesurer() {
@@ -578,11 +580,17 @@ $('barre-clavier').addEventListener('click', () => { avecClavier = !avecClavier;
 const menuBarre = (ouvert) => {
   $('barre').classList.toggle('ouverte', ouvert); $('barre-menu').setAttribute('aria-expanded', String(ouvert));
 };
-$('barre-menu').addEventListener('click', () => { choixEcran(false); menuBarre(!$('barre').classList.contains('ouverte')); });
+$('barre-menu').addEventListener('click', () => {
+  const oui = !$('barre').classList.contains('ouverte');
+  choixEcran(false); menuBarre(oui);
+  if (!epingle) return;
+  colonneOuverte = oui;
+  try { localStorage.setItem(CLE_COLONNE, oui ? 'oui' : 'non'); } catch { /* stockage refusé */ }
+});
 // Un menu ouvert : le premier toucher le referme, sans cliquer sur la Deck.
 $('haut').addEventListener('pointerdown', (e) => {
-  if (e.target !== $('surface') || ($('choix-ecran').hidden && !$('barre').classList.contains('ouverte'))) return;
-  e.stopPropagation(); choixEcran(false); menuBarre(false);
+  if (e.target !== $('surface') || ($('choix-ecran').hidden && (epingle || !$('barre').classList.contains('ouverte')))) return;
+  e.stopPropagation(); choixEcran(false); if (!epingle) menuBarre(false);
 }, true);
 function choisirPouces(oui) {
   relacherPouces();
@@ -609,7 +617,7 @@ function choisirFocus(oui) {
 try { choisirFocus(localStorage.getItem(CLE_FOCUS) === 'oui'); } catch { /* stockage refusé */ }
 $('barre-focus').addEventListener('click', () => {
   const oui = !document.body.classList.contains('focus');
-  choisirFocus(oui); choixEcran(false); menuBarre(false); disposer();
+  choisirFocus(oui); choixEcran(false); epingle = null; disposer();
   try { localStorage.setItem(CLE_FOCUS, oui ? 'oui' : 'non'); } catch { /* stockage refusé */ }
 });
 function choisirEtirer(oui) {

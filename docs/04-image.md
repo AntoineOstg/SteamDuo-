@@ -131,11 +131,13 @@ Tourne l'iPhone : l'image de la Deck prend tout l'écran. Touche-la pour la pilo
 | **Tactile** | Allumé : l'image est tactile. Éteint : c'est un trackpad |
 | **Alt Tab** | Affiche ou cache les boutons Alt et Tab sous les pouces |
 | **1 à 0** | Affiche ou cache la rangée 1 à 0, avec Ctrl et Ctrl+Maj |
-| **Focus** | Image bord à bord, commandes réduites à un point |
+| **Focus** | Image bord à bord, commandes repliées dans le point |
 | **Réglages** | Ouvre les réglages |
 
-Les boutons se placent à côté de l'image. S'il n'y a pas de place, ils se replient
-derrière « ••• », en haut à droite.
+Les boutons forment une colonne à portée du pouce droit : contre Tab, Ctrl et Ctrl+Maj s'ils
+sont affichés, sinon contre le bord. Le **petit point en bas à droite** replie la colonne ou la
+rouvre. iPhone ouvert, elle reste comme tu l'as laissée. iPhone fermé et en mode focus, elle est
+repliée au départ, et toucher l'image la referme.
 
 ## Toucher l'image : trackpad ou tactile
 
@@ -169,7 +171,7 @@ gardé. Elles n'apparaissent ni iPhone droit ni quand le clavier est affiché, q
 ## Rangée 1 à 0, Ctrl et Ctrl+Maj
 
 Pour les barres d'action des jeux et les raccourcis. En paysage, le bouton **1 à 0** affiche
-douze touches (`1` à `0`, `)` et `=`) entre l'image et les commandes, et deux boutons sous Tab, à droite :
+douze touches (`1` à `0`, `)` et `=`) sous l'image, et deux boutons sous Tab, à droite :
 
 | Bouton du pouce droit | La rangée envoie |
 |---|---|
@@ -188,10 +190,9 @@ rangée se pose sur le bas de l'image.
 
 ## Focus
 
-L'image va d'un bord à l'autre et ne rétrécit plus pour laisser de la place aux boutons ;
-l'heure et le réseau de l'iPhone peuvent se poser dessus. Les commandes se réduisent à un
+L'image va d'un bord à l'autre et ne rétrécit plus pour laisser de la place à la rangée ;
+l'heure et le réseau de l'iPhone peuvent se poser dessus. Les commandes se replient dans le
 **petit point en bas à droite** : touche-le pour les ouvrir, touche l'image pour les refermer.
-La rangée 1 à 0, si elle est affichée, descend tout en bas à leur place.
 
 Pour en sortir : le point, puis **Focus**. Le choix est gardé.
 
