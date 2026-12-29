@@ -135,7 +135,8 @@ Tourne l'iPhone : l'image de la Deck prend tout l'écran. Touche-la pour la pilo
 | **Réglages** | Ouvre les réglages |
 
 Les boutons forment une colonne à portée du pouce droit : contre Tab, Ctrl et Ctrl+Maj s'ils
-sont affichés, sinon contre le bord. Le **petit point en bas à droite** replie la colonne ou la
+sont affichés, sinon contre le bord. **Clavier** et **Focus** sont tout en bas, au plus près du
+pouce. Le **petit point en bas à droite** replie la colonne ou la
 rouvre. iPhone ouvert, elle reste comme tu l'as laissée. iPhone fermé et en mode focus, elle est
 repliée au départ, et toucher l'image la referme.
 
